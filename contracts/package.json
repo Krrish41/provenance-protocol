@@ -5,6 +5,7 @@
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
+    "gas": "hardhat run scripts/measure-gas.js",
     "export-abi": "hardhat run scripts/export-abi.js",
     "owner-page": "hardhat compile && node owner-page/server.js"
   },

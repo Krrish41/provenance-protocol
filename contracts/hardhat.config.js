@@ -4,22 +4,23 @@ import "@nomicfoundation/hardhat-network-helpers";
 import "@nomicfoundation/hardhat-verify";
 
 // SCAI Mainnet runs a node from 2022 that rejects newer instructions such as PUSH0 and BASEFEE.
-// The compiler and every local chain are held at the same level, so nothing newer can slip in.
-const SCAI_EVM = "berlin";
+const COMPILE_FOR = "berlin";
+// It charges gas by the older rules of "istanbul". With them, a local chain gives the same gas as a real receipt.
+const SCAI_RULES = "istanbul";
 
 /** @type import('hardhat/config').HardhatUserConfig */
 export default {
   solidity: {
     version: "0.8.24",
     settings: {
-      evmVersion: SCAI_EVM,
+      evmVersion: COMPILE_FOR,
       // The Yul step is off because it has known bugs in this compiler version.
       optimizer: { enabled: true, runs: 200, details: { yul: false } },
     },
   },
   networks: {
     hardhat: {
-      hardfork: SCAI_EVM,
+      hardfork: SCAI_RULES,
       gasPrice: 0, // so that tests can compare balances exactly
       // The browser tests set 34 so that the local chain looks like SCAI Mainnet to the site.
       chainId: Number(process.env.HARDHAT_CHAIN_ID || 1337),
