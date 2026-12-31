@@ -16,6 +16,8 @@ build/
 coverage/
 frontend/dist/
 frontend/dist-ssr/
+frontend/test-results/
+frontend/playwright-report/
 
 # Hardhat artifacts
 contracts/artifacts/
