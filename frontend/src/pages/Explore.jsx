@@ -32,7 +32,7 @@ const Explore = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-10 border-b border-[#45A29E]/30 pb-6">
         <h1 className="text-3xl md:text-5xl font-bold text-white uppercase tracking-wide">Explore Market</h1>
         {count > 0 && (
-          <span className="text-[#45A29E] font-mono text-xs md:text-sm">
+          <span className="text-[#45A29E] font-mono text-base">
             {count} {count === 1 ? 'Asset' : 'Assets'} Found
           </span>
         )}

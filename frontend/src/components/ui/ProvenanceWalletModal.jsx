@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useConnect, useConnection, useConnectors } from 'wagmi';
-import { X, Loader2, Download, ExternalLink, ShieldCheck, Wallet, AlertCircle, Globe } from 'lucide-react';
+import { X, Loader2, Download, ExternalLink, Wallet, AlertCircle, Globe } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { describeError } from '../../utils/errors';
 
@@ -124,7 +124,7 @@ const WalletDialog = ({ onClose }) => {
 
         {/* Left Pane - Provider List */}
         <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-r border-[#45A29E]/30 p-6 flex flex-col gap-4">
-          <h3 className="text-[#66FCF1] font-mono text-xs uppercase tracking-[0.2em] mb-4">Select Provider</h3>
+          <h3 className="text-[#66FCF1] font-mono text-sm uppercase tracking-wider mb-4">Select Wallet</h3>
           <div className="flex flex-col gap-2">
             {listWallets(connectors).map((wallet) => (
               <button
@@ -140,15 +140,9 @@ const WalletDialog = ({ onClose }) => {
                 <div className="w-8 h-8 shrink-0 rounded-full bg-[#0B0C10] flex items-center justify-center border border-[#45A29E]/30 overflow-hidden">
                   {wallet.connector.icon ? <img src={wallet.connector.icon.trim()} alt="" className="w-5 h-5" /> : <Wallet size={16} />}
                 </div>
-                <span className="font-mono text-sm">{wallet.name}</span>
+                <span className="font-mono text-base">{wallet.name}</span>
               </button>
             ))}
-          </div>
-          <div className="mt-auto pt-6 border-t border-[#45A29E]/10 hidden md:block">
-            <div className="flex items-center gap-2 text-[#45A29E] text-[10px] font-mono uppercase tracking-widest">
-              <ShieldCheck size={12} />
-              Secure Auth
-            </div>
           </div>
         </div>
 
@@ -159,8 +153,8 @@ const WalletDialog = ({ onClose }) => {
               <div className="w-16 h-16 rounded-full border-2 border-dashed border-[#45A29E]/30 flex items-center justify-center text-[#45A29E]">
                 <Wallet size={32} />
               </div>
-              <p className="text-[#45A29E] font-mono text-sm max-w-[200px] leading-relaxed">
-                {isMobile ? 'Tap a provider to start.' : 'Select a provider from the menu to authenticate.'}
+              <p className="text-[#45A29E] font-mono text-base max-w-[260px] leading-relaxed">
+                {isMobile ? 'Tap a wallet to start.' : 'Choose a wallet from the list to connect.'}
               </p>
             </ViewBox>
           )}
@@ -172,7 +166,7 @@ const WalletDialog = ({ onClose }) => {
               </div>
               <div className="space-y-2">
                 <h2 className="text-[#C5C6C7] text-2xl font-bold">Connect Mobile App</h2>
-                <p className="text-[#45A29E] text-[10px] font-mono uppercase tracking-[0.2em]">{selected.name} Selected</p>
+                <p className="text-[#45A29E] text-sm font-mono uppercase tracking-wider">{selected.name} Selected</p>
               </div>
               <div className="flex flex-col gap-3 w-full max-w-[280px]">
                 {/* Opens this page inside the wallet app's own browser */}
@@ -227,7 +221,7 @@ const WalletDialog = ({ onClose }) => {
                 <button
                   type="button"
                   onClick={() => window.location.reload()}
-                  className="text-[#45A29E] text-xs font-mono hover:text-[#66FCF1] transition-colors underline underline-offset-4"
+                  className="text-[#45A29E] text-sm font-mono hover:text-[#66FCF1] transition-colors underline underline-offset-4"
                 >
                   I installed it - Refresh
                 </button>
@@ -243,7 +237,7 @@ const WalletDialog = ({ onClose }) => {
               <button
                 type="button"
                 onClick={backToList}
-                className="mt-4 text-[#66FCF1] text-xs uppercase tracking-widest hover:underline"
+                className="mt-4 text-[#66FCF1] text-sm uppercase tracking-widest hover:underline"
               >
                 Back to List
               </button>
@@ -260,7 +254,7 @@ const WalletDialog = ({ onClose }) => {
               </div>
               <div className="space-y-2">
                 <h3 className="text-white text-lg font-mono animate-pulse uppercase tracking-wider">Awaiting Approval...</h3>
-                <p className="text-[#45A29E] text-xs">Confirm the connection request in your wallet.</p>
+                <p className="text-[#45A29E] text-sm">Confirm the connection request in your wallet.</p>
               </div>
             </ViewBox>
           )}

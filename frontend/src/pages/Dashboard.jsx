@@ -14,7 +14,7 @@ const Section = ({ icon, title, subtitle, list, isListed, empty, onSelect }) => 
       {icon}
       <div>
         <h2 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-tight">{title}</h2>
-        <p className="text-gray-500 text-sm italic">{subtitle}</p>
+        <p className="text-gray-400 text-base">{subtitle}</p>
       </div>
       <div className={`h-[1px] flex-grow bg-gradient-to-r ${isListed ? 'from-emerald-500/30' : 'from-[#45A29E]/30'} to-transparent ml-4 hidden md:block`} />
     </div>
@@ -48,15 +48,15 @@ const ConnectedDashboard = ({ address }) => {
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-2 flex flex-wrap items-center gap-x-4 uppercase tracking-tighter">
             PROVENANCE <span className="text-[#66FCF1]">DASHBOARD</span>
           </h1>
-          <p className="text-[#45A29E] font-mono text-sm tracking-widest">
+          <p className="text-[#45A29E] font-mono text-base tracking-wide">
             CONNECTED AS: {address.slice(0, 6)}...{address.slice(-4)}
           </p>
         </div>
 
         <div className="bg-[#1e2024] px-6 py-3 rounded-2xl border border-[#45A29E]/30 backdrop-blur-sm">
-          <p className="text-gray-500 text-[10px] uppercase font-bold tracking-widest mb-1">Total Assets</p>
+          <p className="text-gray-400 text-sm uppercase font-bold tracking-wider mb-1">Total Assets</p>
           <p className="text-2xl font-bold text-[#66FCF1] font-mono">
-            {count ?? '–'} <span className="text-xs text-[#45A29E]">Items</span>
+            {count ?? '–'} <span className="text-base text-[#45A29E]">{count === 1 ? 'Item' : 'Items'}</span>
           </p>
         </div>
       </div>
@@ -65,7 +65,7 @@ const ConnectedDashboard = ({ address }) => {
         <Section
           isListed
           title="Active Listings"
-          subtitle="Items currently available for purchase on the open market."
+          subtitle="Your NFTs that are for sale right now."
           icon={(
             <div className="w-12 h-12 shrink-0 bg-emerald-500/10 rounded-xl flex items-center justify-center border border-emerald-500/20">
               <ListFilter className="text-emerald-400" size={24} />
@@ -75,10 +75,10 @@ const ConnectedDashboard = ({ address }) => {
           onSelect={select}
           empty={(
             <>
-              <p className="text-gray-500 font-medium">You don't have any items listed for sale.</p>
+              <p className="text-[#C5C6C7] font-medium">You don't have any items listed for sale.</p>
               <Link
                 to="/mint"
-                className="bg-[#66FCF1] text-[#0B0C10] px-8 py-3 rounded-xl hover:bg-[#45A29E] transition-all text-sm uppercase font-black tracking-widest flex items-center gap-2 shadow-[0_0_20px_rgba(102,252,241,0.2)]"
+                className="bg-[#66FCF1] text-[#0B0C10] px-8 py-3 rounded-lg hover:bg-[#45A29E] transition-all text-sm uppercase font-bold tracking-wider flex items-center gap-2 shadow-[0_0_20px_rgba(102,252,241,0.2)]"
               >
                 <Plus size={18} /> Mint New Asset
               </Link>
@@ -88,7 +88,7 @@ const ConnectedDashboard = ({ address }) => {
 
         <Section
           title="Personal Holdings"
-          subtitle="Assets safely secured in your protocol wallet."
+          subtitle="NFTs in your wallet that are not for sale."
           icon={(
             <div className="w-12 h-12 shrink-0 bg-[#66FCF1]/10 rounded-xl flex items-center justify-center border border-[#66FCF1]/20">
               <LayoutGrid className="text-[#66FCF1]" size={24} />
@@ -98,10 +98,10 @@ const ConnectedDashboard = ({ address }) => {
           onSelect={select}
           empty={(
             <>
-              <p className="text-[#45A29E] font-medium">Your collection is currently empty.</p>
+              <p className="text-[#C5C6C7] font-medium">Your collection is currently empty.</p>
               <Link
                 to="/explore"
-                className="inline-block text-[#66FCF1] border border-[#66FCF1]/30 px-8 py-3 rounded-xl hover:bg-[#66FCF1]/10 transition-all text-sm uppercase font-bold tracking-widest"
+                className="inline-block text-[#66FCF1] border border-[#66FCF1] px-8 py-3 rounded-lg hover:bg-[#66FCF1]/10 transition-all text-sm uppercase font-bold tracking-wider"
               >
                 Explore Marketplace
               </Link>
@@ -118,7 +118,7 @@ const ConnectedDashboard = ({ address }) => {
 const Dashboard = () => {
   const { address } = useConnection();
   if (!address) {
-    return <ConnectPrompt>Please connect your wallet to access your personal Provenance Dashboard.</ConnectPrompt>;
+    return <ConnectPrompt>Your dashboard shows the NFTs of your wallet, so it has to know which wallet is yours.</ConnectPrompt>;
   }
   // The key gives every account its own state, so nothing of the previous one stays on screen.
   return <ConnectedDashboard key={address} address={address} />;

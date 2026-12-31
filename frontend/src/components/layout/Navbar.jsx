@@ -4,6 +4,7 @@ import { useBalance, useConfig, useConnection, useSwitchChain } from 'wagmi';
 import { formatEther } from 'viem';
 import toast from 'react-hot-toast';
 import { Boxes, Menu, X, LogOut, User, AlertTriangle } from 'lucide-react';
+import CopyButton from '../ui/CopyButton';
 import ProvenanceWalletModal from '../ui/ProvenanceWalletModal';
 import { useWalletModal } from '../../context/useWalletModal';
 import { ensureSCAINetwork, SCAI_CHAIN_ID } from '../../utils/chain';
@@ -63,7 +64,7 @@ const Navbar = () => {
           </Link>
           
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-12">
+          <div className="hidden lg:flex items-center gap-8 xl:gap-12">
             {navLinks.map((link) => (
               <NavLink key={link.path} to={link.path} active={location.pathname === link.path}>
                 {link.name}
@@ -83,21 +84,21 @@ const Navbar = () => {
                       toast.error(error.message);
                     }
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-500/70 bg-red-950/40 text-red-400 hover:bg-red-900/60 transition-all font-mono text-xs font-semibold animate-pulse shadow-[0_0_12px_rgba(239,68,68,0.3)]"
-                  title="Switch to SCAI Mainnet"
+                  className="flex items-center gap-2 h-10 px-3 rounded-lg border border-red-500/70 bg-red-950/40 text-red-400 hover:bg-red-900/60 transition-all font-mono text-sm font-semibold shadow-[0_0_12px_rgba(239,68,68,0.3)]"
+                  aria-label="Switch to SCAI"
                 >
-                  <AlertTriangle size={14} className="shrink-0" />
-                  <span>Switch to SCAI</span>
+                  <AlertTriangle size={18} className="shrink-0" />
+                  <span>Switch<span className="hidden sm:inline"> to SCAI</span></span>
                 </button>
               ) : (
-                <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#45A29E]/40 bg-[#1e2024]/40 text-[#66FCF1] font-mono text-xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#66FCF1] animate-pulse" />
+                <div className="hidden lg:flex items-center gap-2 h-10 px-3 rounded-lg border border-[#45A29E] bg-[#1e2024]/50 text-[#66FCF1] font-mono text-base font-semibold">
+                  <span className="w-2 h-2 rounded-full bg-[#66FCF1] animate-pulse" />
                   <span>SCAI</span>
                 </div>
               )
             )}
 
-            <div className="hidden md:block relative" ref={dropdownRef}>
+            <div className="hidden lg:block relative" ref={dropdownRef}>
               {isConnected ? (
                 <div className="flex items-center gap-3">
                   {/* Profile Avatar Trigger */}
@@ -114,19 +115,22 @@ const Navbar = () => {
                   {/* Desktop Dropdown */}
                   {isProfileOpen && (
                     <div
-                      className="animate-pop absolute right-0 mt-2 w-56 bg-[#0B0C10] border border-[#45A29E] rounded-lg shadow-[0_10px_40px_rgba(0,0,0,0.6)] z-50 overflow-hidden"
+                      className="animate-pop absolute right-0 mt-2 w-72 bg-[#0B0C10] border border-[#45A29E] rounded-lg shadow-[0_10px_40px_rgba(0,0,0,0.6)] z-50 overflow-hidden"
                       style={{ top: '100%' }}
                     >
                       <div className="p-4 space-y-4">
                         <div className="space-y-1">
-                          <p className="text-[#45A29E] text-[10px] uppercase font-mono tracking-widest">Protocol Address</p>
-                          <p className="text-[#C5C6C7] font-mono text-sm">{formatAddress(address)}</p>
+                          <p className="text-[#45A29E] text-sm uppercase font-mono tracking-wider">Your Address</p>
+                          <div className="flex items-center justify-between">
+                            <p className="text-white font-mono text-base">{formatAddress(address)}</p>
+                            <CopyButton value={address} what="Address" />
+                          </div>
                         </div>
                         
                         <div className="space-y-1">
-                          <p className="text-[#45A29E] text-[10px] uppercase font-mono tracking-widest">SCAI Balance</p>
+                          <p className="text-[#45A29E] text-sm uppercase font-mono tracking-wider">SCAI Balance</p>
                           <p className="text-[#66FCF1] font-mono text-lg font-bold">
-                            {formatBalance(balance)} <span className="text-[10px]">SCAI</span>
+                            {formatBalance(balance)} <span className="text-base">SCAI</span>
                           </p>
                         </div>
 
@@ -139,8 +143,8 @@ const Navbar = () => {
                           }}
                           className="w-full flex items-center justify-between p-2 rounded hover:bg-[#1e2024] text-[#C5C6C7] hover:text-red-400 transition-all duration-200 group"
                         >
-                          <span className="text-xs uppercase font-bold tracking-widest">Disconnect</span>
-                          <LogOut size={16} className="group-hover:translate-x-1 transition-transform" />
+                          <span className="text-sm uppercase font-bold tracking-widest">Disconnect</span>
+                          <LogOut size={18} className="group-hover:translate-x-1 transition-transform" />
                         </button>
                       </div>
                     </div>
@@ -158,7 +162,7 @@ const Navbar = () => {
 
             {/* Mobile Menu Toggle */}
             <button 
-              className="md:hidden text-[#66FCF1] p-1 focus:outline-none" 
+              className="lg:hidden text-[#66FCF1] p-1 focus:outline-none" 
               onClick={toggleMenu}
               aria-label="Toggle Menu"
               aria-expanded={isMenuOpen}
@@ -171,7 +175,7 @@ const Navbar = () => {
         {/* Mobile Menu Overlay */}
         {isMenuOpen && (
           <div
-            className="animate-fade md:hidden absolute top-20 left-0 w-full bg-[#0B0C10] border-b border-[#45A29E]/30 py-6 px-4 flex flex-col gap-4 z-40 backdrop-blur-xl shadow-2xl overflow-hidden"
+            className="animate-fade lg:hidden absolute top-20 left-0 w-full bg-[#0B0C10] border-b border-[#45A29E]/30 py-6 px-4 flex flex-col gap-4 z-40 backdrop-blur-xl shadow-2xl overflow-hidden"
           >
             {navLinks.map((link) => (
               <Link
@@ -190,9 +194,12 @@ const Navbar = () => {
               {isConnected ? (
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-col p-4 rounded-md border border-[#45A29E]/30 bg-[#0B0C10]/80 backdrop-blur-sm w-full mb-3">
-                    <div className="text-xs font-mono text-[#C5C6C7] mb-1">{formatAddress(address)}</div>
+                    <div className="flex items-center justify-between text-base font-mono text-white mb-1">
+                      {formatAddress(address)}
+                      <CopyButton value={address} what="Address" />
+                    </div>
                     <div className="text-lg font-bold text-[#66FCF1] tracking-wide">
-                      {formatBalance(balance)} <span className="text-xs text-[#45A29E] font-normal uppercase">SCAI</span>
+                      {formatBalance(balance)} <span className="text-sm text-[#45A29E] font-normal uppercase">SCAI</span>
                     </div>
                   </div>
                   <button 

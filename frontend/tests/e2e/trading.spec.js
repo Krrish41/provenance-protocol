@@ -22,7 +22,7 @@ async function openMintForm(page, account) {
 /** Moves the mouse onto a card and waits until its panel stands still. Before that, Playwright scrolls to reach a button, and the card slides away. */
 async function openPanel(page, name) {
   await page.getByRole('heading', { name }).hover();
-  await page.getByText('Management Interface').evaluate((title) => Promise.all(title.closest('.animate-slide').getAnimations().map(({ finished }) => finished)));
+  await page.getByText('Manage Asset').evaluate((title) => Promise.all(title.closest('.animate-slide').getAnimations().map(({ finished }) => finished)));
 }
 
 const submit = (page) => page.getByRole('button', { name: 'Mint & List Asset' }).click();
@@ -32,7 +32,15 @@ test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, b
   await expect(page.getByText('Listing fee: 0.025 SCAI')).toBeVisible();
   await fillMintForm(page, { name: 'First Light 🌅' });
   await submit(page);
-  await expect(page.getByText('Protocol Inscription Complete')).toBeVisible();
+  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+
+  // The hash can be copied. The clipboard is replaced, because not every test browser allows it.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } }));
+  await page.getByRole('button', { name: 'Copy transaction hash' }).click();
+  await expect(page.getByText('Transaction hash copied')).toBeVisible();
+  const hash = await page.evaluate(() => window.copied);
+  expect((await chain.getTransactionReceipt({ hash })).status).toBe('success');
+  await expect(page.locator('code')).toHaveText(hash);
 
   // Only the picture is on IPFS. Name and description are in the token.
   const details = readDetails(await market.read('tokenURI', [1n]));
@@ -59,8 +67,8 @@ test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, b
 
   await buyerPage.getByRole('link', { name: 'Dashboard' }).first().click();
   await expect(buyerPage.getByText('In Wallet')).toBeVisible();
-  await expect(buyerPage.getByText('Not for sale')).toBeVisible();
-  await expect(buyerPage.getByText('1 Items')).toBeVisible();
+  await expect(buyerPage.getByText('Not for sale', { exact: true })).toBeVisible();
+  await expect(buyerPage.getByText('1 Item', { exact: true })).toBeVisible();
   await openPanel(buyerPage, 'First Light 🌅');
   await buyerPage.getByLabel('New price in SCAI').fill('0');
   await buyerPage.getByRole('button', { name: 'LIST & SELL' }).click();
@@ -105,7 +113,7 @@ test('shows a token to the wallet that received it, not to the one that sent it'
   await connect(page);
   await expect(page.getByRole('heading', { name: 'Kept' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Given away' })).toHaveCount(0);
-  await expect(page.getByText('1 Items')).toBeVisible();
+  await expect(page.getByText('1 Item', { exact: true })).toBeVisible();
 });
 
 test('a failed mint uploads nothing twice, not even after a reload', async ({ page, market, ipfs }) => {
@@ -120,7 +128,7 @@ test('a failed mint uploads nothing twice, not even after a reload', async ({ pa
   await page.reload();
   await fillMintForm(page, { name: 'Second try, better text' });
   await submit(page);
-  await expect(page.getByText('Protocol Inscription Complete')).toBeVisible();
+  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
   expect(ipfs.uploads).toBe(1);
   expect(readDetails(await market.read('tokenURI', [1n])).name).toBe('Second try, better text');
 });
@@ -130,7 +138,7 @@ test('a double click, leaving the page and the back button do not mint twice', a
   await fillMintForm(page, { name: 'Only once' });
   await chain.setAutomine(false);
   await page.getByRole('button', { name: 'Mint & List Asset' }).dblclick();
-  await expect(page.getByText('INSCRIBING ON BLOCKCHAIN...')).toBeVisible();
+  await expect(page.getByText('Waiting for the network to confirm.')).toBeVisible();
   await page.getByRole('link', { name: 'Explore' }).first().click();
   await expect(page.getByText('No items in marketplace')).toBeVisible();
   await chain.mine({ blocks: 1 });
@@ -152,7 +160,7 @@ test('a refused upload shows the reason, and nothing is minted', async ({ page, 
 
   ipfs.uploadError = null;
   await submit(page);
-  await expect(page.getByText('Protocol Inscription Complete')).toBeVisible();
+  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
 });
 
 test('missing funds and texts that are too long are noticed before the upload', async ({ page, market, ipfs }) => {
@@ -176,7 +184,7 @@ test('the fee can change at any time, also to zero', async ({ page, market, ipfs
 
   await market.send(market.owner, 'updateListingPrice', [0n]); // the open page still shows the old fee
   await submit(page);
-  await expect(page.getByText('Protocol Inscription Complete')).toBeVisible();
+  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
   expect(await market.read('collectedFees')).toBe(FEE);
 
   await market.send(market.owner, 'updateListingPrice', [parseEther('5')]);
@@ -344,9 +352,9 @@ test.describe('choosing a picture', () => {
     await page.evaluate(() => window.continueReading());
     // Browsers without a graphics card need several seconds for this.
     await expect(page.getByText(/The image was made smaller for the upload: 5\.8 MB to/)).toBeVisible({ timeout: 25_000 });
-    await expect(page.getByText('Attached: huge.png')).toBeVisible();
+    await expect(page.getByText('huge.png')).toBeVisible();
     await submit(page);
-    await expect(page.getByText('Protocol Inscription Complete')).toBeVisible();
+    await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
     const [{ body, contentType }] = ipfs.files.values();
     expect(body.length).toBeLessThanOrEqual(4 * 1024 * 1024);
     expect(contentType).toMatch(/webp|jpeg/);

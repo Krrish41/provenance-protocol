@@ -43,12 +43,12 @@ const NFTImage = ({ nft, isLarge, className }) => {
           <div className="w-12 h-12 bg-[#45A29E]/10 rounded-full flex items-center justify-center mb-4 border border-[#45A29E]/20">
             <Boxes className="w-6 h-6 text-[#45A29E]" />
           </div>
-          <p className="text-[10px] text-[#45A29E] uppercase tracking-widest leading-relaxed">Image not available</p>
+          <p className="text-sm text-[#45A29E] uppercase tracking-wide leading-relaxed">Image not available</p>
           {isError && (
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); refetch(); }}
-              className="mt-3 text-xs text-[#66FCF1] underline underline-offset-4"
+              className="mt-3 text-sm text-[#66FCF1] underline underline-offset-4"
             >
               Load again
             </button>
@@ -57,7 +57,7 @@ const NFTImage = ({ nft, isLarge, className }) => {
       ) : (
         <>
           <div className="w-12 h-12 border-2 border-[#66FCF1]/30 border-t-[#66FCF1] rounded-full animate-spin mb-4" />
-          <p className="text-xs text-[#45A29E] uppercase tracking-tighter">Synchronizing...</p>
+          <p className="text-sm text-[#45A29E]">Loading image...</p>
         </>
       )}
     </div>

@@ -4,12 +4,12 @@ const PrivacyPolicy = () => {
   return (
     <div className="animate-rise py-12 max-w-4xl mx-auto px-4">
       <h1 className="text-2xl md:text-4xl font-bold text-white mb-3 tracking-tight">Privacy Policy</h1>
-      <p className="text-[#45A29E] mb-10 font-mono uppercase tracking-[0.2em] text-[10px] md:text-sm">Last Updated: 31st December 2026</p>
+      <p className="text-[#45A29E] mb-10 font-mono uppercase tracking-wider text-sm">Last Updated: 31st December 2026</p>
 
       <div className="space-y-6 md:space-y-8">
         <section className="bg-[#1e2024]/40 border border-[#45A29E]/20 rounded-xl p-5 md:p-8">
           <div className="flex items-center gap-4 mb-4 text-[#66FCF1]">
-            <EyeOff className="w-5 h-5 md:w-6 md:h-6" />
+            <EyeOff className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
             <h3 className="text-lg md:text-xl font-bold">1. Data Collection</h3>
           </div>
           <p className="text-[#C5C6C7] leading-relaxed">
@@ -19,7 +19,7 @@ const PrivacyPolicy = () => {
 
         <section className="bg-[#1e2024]/40 border border-[#45A29E]/20 rounded-xl p-5 md:p-8">
           <div className="flex items-center gap-4 mb-4 text-[#66FCF1]">
-            <Database className="w-5 h-5 md:w-6 md:h-6" />
+            <Database className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
             <h3 className="text-lg md:text-xl font-bold">2. Blockchain Transparency</h3>
           </div>
           <p className="text-[#C5C6C7] leading-relaxed">
@@ -29,7 +29,7 @@ const PrivacyPolicy = () => {
 
         <section className="bg-[#1e2024]/40 border border-[#45A29E]/20 rounded-xl p-5 md:p-8">
           <div className="flex items-center gap-4 mb-4 text-[#66FCF1]">
-            <Share2 className="w-5 h-5 md:w-6 md:h-6" />
+            <Share2 className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
             <h3 className="text-lg md:text-xl font-bold">3. Third-Party Services</h3>
           </div>
           <p className="text-[#C5C6C7] leading-relaxed">

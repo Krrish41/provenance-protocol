@@ -40,7 +40,7 @@ test('every page opens, also an unknown one', async ({ page, market, ipfs }) => 
   }
   for (const path of ['/mint', '/my-provenance']) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: 'Auth Required' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
   }
 });
 
@@ -130,7 +130,7 @@ test('a gateway that does not answer is not waited for', async ({ page, context,
   await market.mint(market.seller, ipfs.addNft('Impatient'));
   await context.route(/_vercel|mypinata/, () => {}); // never answers
   await page.goto('/explore');
-  await expect(page.getByText('Synchronizing...')).toBeVisible();
+  await expect(page.getByText('Loading image...')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Impatient' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Impatient' })).toBeVisible({ timeout: 10_000 });
 });
@@ -194,12 +194,12 @@ test('the page follows the wallet when the account changes', async ({ page, mark
   await expect(page.getByText('0 Items')).toBeVisible();
   await page.evaluate((account) => window.testWallet.changeAccount(account), market.seller);
   await expect(page.getByRole('heading', { name: 'Of the seller' })).toBeVisible();
-  await expect(page.getByText('1 Items')).toBeVisible();
+  await expect(page.getByText('1 Item', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Wallet', exact: true }).click();
   await expect(page.getByText(/^\d+\.\d\d SCAI$/)).toBeVisible();
   await page.getByRole('button', { name: 'Disconnect' }).click();
-  await expect(page.getByRole('heading', { name: 'Auth Required' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
 });
 
 for (const rdns of ['io.metamask', undefined]) {
@@ -215,7 +215,7 @@ for (const rdns of ['io.metamask', undefined]) {
       await page.getByRole('button', { name: 'Disconnect' }).click();
       await page.reload();
       await page.waitForTimeout(700);
-      await expect(page.getByRole('heading', { name: 'Auth Required' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
       await connect(page);
     }
   });
@@ -290,7 +290,7 @@ test.describe('on a phone', () => {
     await page.getByLabel('Price (SCAI)').fill('0.5');
     await page.getByLabel('Image', { exact: true }).setInputFiles(image);
     await page.getByRole('button', { name: 'Mint & List Asset' }).tap();
-    await expect(page.getByText('Protocol Inscription Complete')).toBeVisible();
+    await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
     expect(ipfs.uploads).toBe(1);
 
     const buyerPage = await context.newPage();
@@ -312,9 +312,9 @@ test.describe('on a phone', () => {
 
     await page.getByRole('button', { name: 'Toggle Menu' }).tap();
     await page.getByRole('button', { name: 'Disconnect' }).tap();
-    await expect(page.getByRole('heading', { name: 'Auth Required' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
     await page.waitForTimeout(700);
-    await expect(page.getByRole('heading', { name: 'Auth Required' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
   });
 
   test('an ordinary browser gets a link that opens the wallet app', async ({ page }) => {

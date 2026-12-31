@@ -13,27 +13,27 @@ const NFTCard = ({ item, isBuying, onAction, onClick }) => {
         <NFTImage nft={item} className="object-cover w-full h-full transition-transform duration-500 hover:scale-110" />
       </div>
       <div className="p-5 flex flex-col flex-grow">
-        <h3 className="text-xl font-bold text-white mb-2 break-words line-clamp-2">
+        <h3 className="text-xl font-bold text-white mb-2 break-words">
           <button type="button" className="text-left interactive" onClick={(e) => { e.stopPropagation(); onClick(item); }}>
-            {item.name}
+            <span className="line-clamp-2">{item.name}</span>
           </button>
         </h3>
-        <p className={`text-[#C5C6C7] text-sm mb-4 line-clamp-2 flex-grow break-words ${item.isPending || item.isFailed ? 'italic opacity-60' : ''}`}>
+        <p className={`text-[#C5C6C7] text-sm mb-4 line-clamp-2 break-words ${item.isPending || item.isFailed ? 'italic opacity-60' : ''}`}>
           {item.description}
         </p>
 
         <div className="flex justify-between items-end mt-auto gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] text-[#45A29E] uppercase tracking-wider mb-0.5">Price</p>
-            <p className="text-sm md:text-lg font-bold text-[#66FCF1] truncate">{item.price} SCAI</p>
+            <p className="text-sm text-[#45A29E] uppercase tracking-wider mb-1">Price</p>
+            <p className="text-lg leading-tight font-bold text-[#66FCF1] break-words">{item.price} SCAI</p>
           </div>
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); button.action?.(); }}
             disabled={button.disabled || isBuying}
-            className={`provenance-btn !py-1.5 !px-3 !text-[10px] md:!text-sm whitespace-nowrap ${
+            className={`provenance-btn min-h-10 shrink-0 !px-3 whitespace-nowrap ${
               button.isWarning
-                ? '!border-red-500 !text-red-400 hover:!bg-red-950/60 !shadow-[0_0_10px_rgba(239,68,68,0.3)] animate-pulse'
+                ? '!border-red-500 !text-red-400 hover:!bg-red-950/60 !shadow-[0_0_10px_rgba(239,68,68,0.3)]'
                 : ''
             }`}
           >
