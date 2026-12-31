@@ -8,7 +8,7 @@ export function useTransaction() {
   const sendCall = useSendCall();
 
   return async (getCall, successText) => {
-    const id = toast.loading('Checking...');
+    const id = toast.loading('Trying the transaction out. Nothing is sent yet.');
     let hash;
     try {
       await sendCall({

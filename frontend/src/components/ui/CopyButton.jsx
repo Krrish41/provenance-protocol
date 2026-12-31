@@ -17,7 +17,7 @@ const CopyButton = ({ value, what, children }) => {
       type="button"
       onClick={copy}
       aria-label={`Copy ${what.toLowerCase()}`}
-      className="inline-flex items-center justify-center gap-2 min-h-11 min-w-11 px-2 rounded-lg text-[#66FCF1] hover:bg-[#66FCF1]/10 transition-colors"
+      className="inline-flex items-center justify-center gap-2 min-h-11 min-w-11 px-2 rounded-lg text-lime hover:bg-lime/15 active:translate-y-0.5 transition cursor-pointer"
     >
       <Copy size={18} className="shrink-0" />
       {children}

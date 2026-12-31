@@ -44,19 +44,73 @@ test('every page opens, also an unknown one', async ({ page, market, ipfs }) => 
   }
 });
 
-test('the ring follows the mouse from the first move on', async ({ page }) => {
-  await page.goto('/');
-  const ring = page.locator('.mix-blend-screen');
-  await expect(ring).toHaveCSS('opacity', '0');
-  // A real mouse sends many moves. The first of them can come before the page listens.
-  await expect(async () => {
-    await page.mouse.move(400, 300, { steps: 5 });
-    await expect(ring).toHaveAttribute('data-visible', '', { timeout: 250 });
-  }).toPass();
-  await expect(ring).toHaveCSS('opacity', '1');
-  await expect.poll(async () => Math.round((await ring.boundingBox()).x)).toBeGreaterThan(370);
+test('the page of a token tells its story from the mint to the owner', async ({ page, market, ipfs }) => {
+  await market.mint(market.seller, ipfs.addNft('Well travelled'));
+  await market.send(market.buyer, 'createMarketSale', [1n], parseEther('1'));
+  await market.send(market.buyer, 'resellToken', [1n, parseEther('3')], parseEther('0.025'));
+  await market.send(market.buyer, 'cancelListing', [1n]);
+  await market.send(market.buyer, 'transferFrom', [market.buyer, market.other, 1n]);
+
+  await page.goto('/explore');
+  await expect(page.getByText('No items in marketplace')).toBeVisible();
+  await page.goto('/token/1');
+  await expect(page.getByRole('heading', { level: 1, name: 'Well travelled' })).toBeVisible();
+  await expect(page.getByText('Not for sale', { exact: true })).toBeVisible();
+  await expect(page.getByRole('list').getByRole('listitem').getByRole('paragraph').filter({ hasText: /^(Minted|Put|Sold|Taken|Sent|Not)/ })).toHaveText([
+    'Minted', 'Put up for sale at 1 SCAI', 'Sold for 1 SCAI', 'Put up for sale at 3 SCAI', 'Taken off the market', 'Sent to another wallet', 'Not for sale now',
+  ]);
+  await expect(page.getByText(`owned by ${market.other.slice(0, 6)}`)).toBeVisible();
+
+  // The edge of the seal is the hash of the mint.
+  const hash = await page.locator('code').getAttribute('title');
+  expect(hash).toMatch(/^0x[0-9a-f]{64}$/);
+  expect(await page.getByRole('img', { name: 'The seal of Well travelled' }).locator('svg text').allTextContents()).toEqual([...hash.slice(2)]);
 });
 
+test('a token can be bought on its page while the explorer is down', async ({ page, market, ipfs, explorer }) => {
+  await market.mint(market.seller, ipfs.addNft('Without a story'));
+  explorer.isDown = true;
+  await addWallet(page, market.buyer);
+  await page.goto('/token/1');
+  await connect(page);
+  await expect(page.getByText(/The explorer of SCAI did not answer/)).toBeVisible();
+  explorer.isDown = false;
+  await page.getByRole('button', { name: 'Ask again' }).click();
+  await expect(page.getByText('Put up for sale at 1 SCAI')).toBeVisible();
+
+  explorer.isDown = true;
+  await page.reload();
+  await expect(page.getByText(/The explorer of SCAI did not answer/)).toBeVisible();
+  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await expect(page.getByText('Purchase successful!')).toBeVisible();
+  await expect(page.getByText('That is you')).toBeVisible();
+  await expect(page.getByText('Not for sale', { exact: true })).toBeVisible();
+});
+
+test('a token that does not exist is not mixed up with a network failure', async ({ page, market, ipfs }) => {
+  await market.mint(market.seller, ipfs.addNft('The only one'));
+  for (const id of ['2', '0', 'abc', '99999999999999999999']) {
+    await page.goto(`/token/${id}`);
+    await expect(page.getByRole('heading', { name: 'There is no such token' })).toBeVisible();
+  }
+  await page.route(`${RPC}/**`, (route) => route.abort());
+  await page.goto('/token/1');
+  await expect(page.getByText('Could not reach the SCAI network')).toBeVisible({ timeout: 15_000 });
+  await page.unroute(`${RPC}/**`);
+  await page.getByRole('button', { name: 'Try Again' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'The only one' })).toBeVisible();
+});
+
+test('the start page says what a seller gets', async ({ page, market }) => {
+  expect(await market.read('listingPrice')).toBe(parseEther('0.025'));
+  await page.goto('/');
+  const price = page.getByLabel('Your price in SCAI');
+  await price.fill('12.5');
+  await expect(page.getByText('The buyer pays 12.5 SCAI. You get 12.5 SCAI.')).toBeVisible();
+  await expect(page.getByText('Listing costs a fixed fee of 0.025 SCAI')).toBeVisible();
+  await price.fill('x');
+  await expect(page.getByText('A price is a number above 0.')).toBeVisible();
+});
 test('a network failure is shown as a failure, not as an empty market', async ({ page, market, ipfs }) => {
   await market.mint(market.seller, ipfs.addNft('Back again'));
   await page.route(`${RPC}/**`, (route) => route.abort());
@@ -123,7 +177,7 @@ test('a dead picture can be loaded again', async ({ page, market, ipfs }) => {
   ipfs.brokenGateways.length = 0;
   await page.getByRole('button', { name: 'Load again' }).click();
   await expect(page.getByRole('img', { name: 'Comes back' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/explore$/); // the button lies on a picture that is a link
 });
 
 test('a gateway that does not answer is not waited for', async ({ page, context, market, ipfs }) => {
@@ -260,19 +314,18 @@ test('connecting, buying and listing work with the keyboard alone', async ({ pag
   await press('Connect Wallet');
   await press('MetaMask');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await press('Without a mouse');
-  await expect(page.getByRole('dialog', { name: 'Without a mouse' })).toBeVisible();
+  await page.getByRole('link', { name: 'Without a mouse' }).focus(); // not with Tab, because Safari skips links
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Without a mouse' })).toBeVisible();
   await press('Buy Asset');
   await expect(page.getByText('Purchase successful!')).toBeVisible();
-  await expect(page.getByRole('dialog')).toBeHidden(); // it gives the focus back when it closes
 
-  await page.getByRole('link', { name: 'Dashboard' }).first().focus(); // not with Tab, because Safari skips links
+  await page.getByRole('link', { name: 'Dashboard' }).first().focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText('In Wallet')).toBeVisible();
   await press('Manage');
-  await page.keyboard.press('Shift+Tab'); // the panel opens above the button: Hide, LIST & SELL, price
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Shift+Tab');
+  // The panel opens above the button.
+  while (await page.evaluate(() => document.activeElement.tagName !== 'INPUT')) await page.keyboard.press('Shift+Tab');
   await page.keyboard.type('2.5');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Asset listed!')).toBeVisible();
@@ -296,12 +349,12 @@ test.describe('on a phone', () => {
     const buyerPage = await context.newPage();
     await addWallet(buyerPage, market.buyer);
     await buyerPage.goto('/explore');
-    await buyerPage.getByRole('button', { name: 'From my phone' }).tap();
-    const dialog = buyerPage.getByRole('dialog');
-    await expect(dialog.getByRole('button', { name: 'Buy Asset' })).toBeInViewport({ ratio: 1 });
-    await dialog.getByRole('button', { name: 'Buy Asset' }).tap();
+    await buyerPage.getByRole('link', { name: 'From my phone' }).tap();
+    await expect(buyerPage).toHaveURL(/\/token\/1$/);
+    await expect(buyerPage.getByRole('button', { name: 'Buy Asset' })).toBeInViewport({ ratio: 1 });
+    await buyerPage.getByRole('button', { name: 'Buy Asset' }).tap();
     await expect(buyerPage.getByText('Purchase successful!')).toBeVisible();
-    await expect(dialog).toBeHidden();
+    await expect(buyerPage.getByText('That is you')).toBeVisible();
     expect(await market.read('ownerOf', [1n])).toBe(market.buyer);
   });
 
@@ -343,11 +396,13 @@ test.describe('on a phone', () => {
   test('no page is wider than the screen', async ({ page, market, ipfs }) => {
     await market.mint(market.seller, ipfs.addNft('A-very-long-name-without-any-space-in-it-'.repeat(3)), '123456789.123456789');
     await addWallet(page, market.seller); // connects by itself on a phone
-    for (const path of ['/', '/explore', '/mint', '/my-provenance', '/protocol-docs', '/terms', '/contact']) {
+    for (const path of ['/', '/explore', '/token/1', '/mint', '/my-provenance', '/protocol-docs', '/terms', '/contact']) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
-      const wider = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length);
-      expect(wider, path).toBe(0);
+      if (path === '/') await expect(page.getByRole('heading', { name: 'Newest in the gallery' })).toBeAttached();
+      const wider = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => !e.closest('svg') && e.getBoundingClientRect().right > innerWidth + 1)
+        .map((e) => `<${e.localName} class="${e.className}"> ${Math.round(e.getBoundingClientRect().right)} px`));
+      expect(wider, path).toEqual([]);
     }
   });
 });

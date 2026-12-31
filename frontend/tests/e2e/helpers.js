@@ -106,6 +106,26 @@ export const test = base.extend({
     await chain.revert({ id: snapshot });
   },
 
+  // Stands in for the explorer of SCAI, with the events of the local chain. It is there in every test.
+  explorer: [async ({ context }, use) => {
+    const explorer = { isDown: false };
+    await context.route('https://explorer.securechain.ai/api?**', async (route) => {
+      if (explorer.isDown) return route.fulfill({ status: 503, body: 'down' });
+      const query = new URL(route.request().url()).searchParams;
+      const topics = [null, query.get('topic1'), null, query.get('topic3')];
+      while (topics.at(-1) === null) topics.pop();
+      const logs = await chain.request({ method: 'eth_getLogs', params: [{ address: query.get('address'), fromBlock: '0x0', toBlock: 'latest', topics }] });
+      const result = await Promise.all(logs.map(async ({ topics: own, ...log }) => ({
+        ...log,
+        logIndex: log.logIndex === '0x0' ? '0x' : log.logIndex, // as the real one does it
+        timeStamp: (await chain.request({ method: 'eth_getBlockByNumber', params: [log.blockNumber, false] })).timestamp,
+        topics: [...own, null, null, null].slice(0, 4),
+      })));
+      return route.fulfill({ json: { message: 'OK', result, status: '1' }, headers: { 'access-control-allow-origin': '*' } });
+    });
+    await use(explorer);
+  }, { auto: true }],
+
   // Stands in for the upload function, Vercel's picture service and all IPFS gateways.
   ipfs: async ({ context }, use) => {
     const files = new Map();
@@ -143,12 +163,15 @@ export const test = base.extend({
     await use(ipfs);
   },
 
-  // Fails the test on any uncaught error and on any error in the console, except files that a test makes unavailable.
+  // Fails the test on any uncaught error and on any error in the console, except files that a test makes unavailable and
+  // three remarks: Firefox comments on how three.js fills its textures, WebKit takes the font twice.
+  // The third, "juggler", is Playwright's own part of Firefox.
   page: async ({ page }, use) => {
+    const allowed = /Failed to load resource|ERR_FAILED|CORS request did not succeed|incurring lazy initialization|no further warnings will be reported for this WebGL context|WebGL context was lost|preloaded using link preload|chrome:\/\/juggler/;
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
-      if (['error', 'warning'].includes(message.type()) && !/Failed to load resource|ERR_FAILED|CORS request did not succeed/.test(message.text())) errors.push(message.text());
+      if (['error', 'warning'].includes(message.type()) && !allowed.test(message.text())) errors.push(message.text());
     });
     await use(page);
     expect(errors).toEqual([]);

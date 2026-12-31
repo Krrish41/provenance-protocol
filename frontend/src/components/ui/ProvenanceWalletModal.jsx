@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useConnect, useConnection, useConnectors } from 'wagmi';
-import { X, Loader2, Download, ExternalLink, Wallet, AlertCircle, Globe } from 'lucide-react';
+import { X, Loader2, ExternalLink, Wallet } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { describeError } from '../../utils/errors';
 
@@ -61,12 +61,12 @@ function useAutoConnectInWalletApp() {
   }, [status, connect, connectors]);
 }
 
-const ViewBox = ({ children, className = 'gap-6' }) => (
-  <div className={`animate-rise flex flex-col items-center w-full py-4 ${className}`}>
+const View = ({ title, children }) => (
+  <div className="space-y-4 text-base">
+    <h3 className="text-xl font-bold text-white">{title}</h3>
     {children}
   </div>
 );
-
 const WalletDialog = ({ onClose }) => {
   const { mutateAsync: connect } = useConnect();
   const connectors = useConnectors();
@@ -106,164 +106,86 @@ const WalletDialog = ({ onClose }) => {
 
   return (
     <div className="animate-fade fixed inset-0 z-[9999] flex items-center justify-center p-4">
-      <div onClick={onClose} className="absolute inset-0 bg-black/80 backdrop-blur-md" />
+      <div onClick={onClose} className="absolute inset-0 bg-black/70" />
 
       <div
         {...dialog}
         aria-label="Connect wallet"
-        className="animate-pop relative bg-[#0B0C10] border border-[#45A29E] rounded-xl w-full max-w-2xl flex flex-col md:flex-row min-h-[460px] max-h-[85vh] overflow-y-auto shadow-[0_0_50px_rgba(0,0,0,0.5)] outline-none"
+        className="animate-pop relative bg-surface border border-line rounded-xl w-full max-w-2xl grid md:grid-cols-[2fr_3fr] md:min-h-[420px] max-h-[88vh] overflow-y-auto shadow-[0_30px_90px_rgb(0_0_0/0.6)] outline-none"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-2 right-2 flex items-center justify-center w-11 h-11 rounded-lg text-[#45A29E] hover:text-[#66FCF1] transition-colors z-20"
-        >
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute top-2 right-2 z-20 flex items-center justify-center w-11 h-11 rounded-lg text-silver hover:text-lime transition-colors cursor-pointer">
           <X size={24} />
         </button>
 
-        {/* Left Pane - Provider List */}
-        <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-r border-[#45A29E]/30 p-6 flex flex-col gap-4">
-          <h3 className="text-white font-mono text-sm uppercase tracking-wider mb-4">Select Wallet</h3>
+        <div className="p-5 md:p-6 md:bg-deep/40">
+          <h2 className="text-lg font-bold text-white mb-4 min-h-7 pr-10">Choose a wallet</h2>
           <div className="flex flex-col gap-2">
             {listWallets(connectors).map((wallet) => (
               <button
                 key={wallet.connector.uid}
                 type="button"
                 onClick={() => handleSelect(wallet)}
-                className={`flex items-center gap-3 p-3 rounded-lg border transition-all duration-200 text-left ${
-                  selected?.name === wallet.name
-                    ? 'bg-[#66FCF1]/10 border-[#66FCF1] text-[#66FCF1]'
-                    : 'bg-[#1e2024]/50 border-transparent text-[#C5C6C7] hover:border-[#45A29E] hover:bg-[#1e2024]'
+                className={`flex items-center gap-3 min-h-14 px-3 rounded-lg border text-left text-base font-semibold transition-colors cursor-pointer ${
+                  selected?.name === wallet.name ? 'bg-raised border-lime text-white' : 'border-line text-silver hover:border-lime hover:text-white'
                 }`}
               >
-                <div className="w-8 h-8 shrink-0 rounded-full bg-[#0B0C10] flex items-center justify-center border border-[#45A29E]/30 overflow-hidden">
-                  {wallet.connector.icon ? <img src={wallet.connector.icon.trim()} alt="" className="w-5 h-5" /> : <Wallet size={16} />}
-                </div>
-                <span className="font-mono text-base">{wallet.name}</span>
+                <span className="w-8 h-8 shrink-0 flex items-center justify-center text-lime">
+                  {wallet.connector.icon ? <img src={wallet.connector.icon.trim()} alt="" className="w-7 h-7 rounded-lg" /> : <Wallet size={22} />}
+                </span>
+                <span>{wallet.name}</span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Right Pane - Dynamic States */}
-        <div className="flex-1 p-6 md:p-10 flex flex-col items-center justify-center text-center relative bg-[#0B0C10]">
+        <div className="p-5 md:p-10 max-md:pt-1 flex flex-col justify-center">
           {view === VIEWS.CHOOSE && (
-            <ViewBox key={view} className="gap-4">
-              <div className="w-16 h-16 rounded-full border-2 border-dashed border-[#45A29E]/30 flex items-center justify-center text-[#45A29E]">
-                <Wallet size={32} />
-              </div>
-              <p className="text-gray-400 font-mono text-base max-w-[260px] leading-relaxed">
-                {isMobile ? 'Tap a wallet to start.' : 'Choose a wallet from the list to connect.'}
-              </p>
-            </ViewBox>
+            <View title="Your wallet is your account">
+              <p>There is no password and no sign-up. This site sees your address and asks you before every transaction. It never sees your private key.</p>
+            </View>
           )}
 
           {view === VIEWS.OPEN_APP && (
-            <ViewBox key={view}>
-              <div className="w-20 h-20 bg-[#66FCF1]/10 rounded-xl flex items-center justify-center text-[#66FCF1] border border-[#66FCF1]/30">
-                <Wallet size={40} />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-[#C5C6C7] text-xl font-bold">Connect Mobile App</h2>
-                <p className="text-gray-400 text-sm font-mono uppercase tracking-wider">{selected.name} Selected</p>
-              </div>
-              <div className="flex flex-col gap-3 w-full max-w-[280px]">
-                {/* Opens this page inside the wallet app's own browser */}
-                <a
-                  href={links.open + window.location.host + window.location.pathname}
-                  className="w-full bg-[#66FCF1] text-[#0B0C10] py-3 px-4 rounded-lg text-sm font-bold tracking-wide uppercase text-center shadow-[0_0_20px_rgba(102,252,241,0.2)] transition-all active:scale-95"
-                >
-                  Open {selected.name} App
-                </a>
-                <a
-                  href={links.download}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full border border-[#45A29E]/50 text-[#45A29E] py-3 px-4 rounded-lg text-sm font-bold tracking-wide uppercase hover:text-[#66FCF1] hover:border-[#66FCF1] transition-all"
-                >
-                  Get {selected.name}
-                </a>
-              </div>
-            </ViewBox>
+            <View title={`Open this page in ${selected.name}`}>
+              <p>On a phone, the site has to run in the browser of the wallet app.</p>
+              {/* Opens this page inside the wallet app's own browser */}
+              <a href={links.open + window.location.host + window.location.pathname} className="btn-main w-full">Open {selected.name} App</a>
+              <a href={links.download} target="_blank" rel="noreferrer" className="btn w-full">Get {selected.name}</a>
+            </View>
           )}
 
           {view === VIEWS.SOCIAL_BROWSER && (
-            <ViewBox key={view}>
-              <div className="w-20 h-20 bg-orange-500/10 rounded-xl flex items-center justify-center text-orange-500 border border-orange-500/30">
-                <Globe size={40} />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-orange-500 text-lg font-bold uppercase tracking-tight">In-App Browser Detected</h2>
-                <p className="text-[#C5C6C7] text-sm max-w-[280px]">
-                  Social browsers block secure wallet links. Please tap the <span className="font-bold text-white">(•••)</span> menu and select <span className="font-bold text-white">"Open in System Browser"</span> to continue.
-                </p>
-              </div>
-            </ViewBox>
+            <View title="This browser cannot open a wallet">
+              <p>You are inside the browser of a social app, and it blocks links to wallets. Tap the menu <span className="font-bold text-white">(•••)</span> and choose to open the page in your normal browser.</p>
+            </View>
           )}
 
           {view === VIEWS.INSTALL && (
-            <ViewBox key={view}>
-              <div className="w-20 h-20 bg-[#66FCF1]/10 rounded-xl flex items-center justify-center text-[#66FCF1] border border-[#66FCF1]/30">
-                <Download size={40} />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-[#C5C6C7] text-xl font-bold tracking-tight">{selected.name} Not Detected</h2>
-                <p className="text-gray-400 text-sm max-w-[280px] mx-auto">
-                  You must install the browser extension to interact with the SCAI Mainnet.
-                </p>
-              </div>
-              <div className="flex flex-col gap-4 w-full max-w-[240px]">
-                <a href={links.download} target="_blank" rel="noreferrer" className="provenance-btn !py-3 font-bold">
-                  Install {selected.name}
-                  <ExternalLink size={16} className="ml-2" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => window.location.reload()}
-                  className="min-h-11 text-[#66FCF1] text-sm font-mono hover:text-[#66FCF1] transition-colors underline underline-offset-4"
-                >
-                  I installed it - Refresh
-                </button>
-              </div>
-            </ViewBox>
+            <View title={`${selected.name} is not installed`}>
+              <p>Add its extension to this browser. Then come back and reload the page.</p>
+              <a href={links.download} target="_blank" rel="noreferrer" className="btn-main w-full">Install {selected.name} <ExternalLink size={18} /></a>
+              <button type="button" onClick={() => window.location.reload()} className="btn w-full">I installed it, reload</button>
+            </View>
           )}
 
           {view === VIEWS.ERROR && (
-            <ViewBox key={view} className="gap-4">
-              <AlertCircle size={48} className="text-red-500 mb-2" />
-              <h3 className="text-white font-bold text-lg">Connection Failed</h3>
-              <p role="alert" className="text-gray-400 text-sm max-w-[260px]">{errorText}</p>
-              <button
-                type="button"
-                onClick={backToList}
-                className="mt-2 min-h-11 px-3 text-[#66FCF1] text-sm uppercase tracking-widest hover:underline"
-              >
-                Back to List
-              </button>
-            </ViewBox>
+            <View title="The wallet is not connected">
+              <p role="alert">{errorText}</p>
+              <button type="button" onClick={backToList} className="btn">Back to the list</button>
+            </View>
           )}
 
           {view === VIEWS.CONNECTING && (
-            <ViewBox key={view}>
-              <div className="relative">
-                <div className="absolute inset-0 bg-[#66FCF1] rounded-full blur-xl opacity-20 animate-pulse" />
-                <div className="relative w-20 h-20 rounded-full border-2 border-[#66FCF1] flex items-center justify-center">
-                  <Loader2 size={32} className="text-[#66FCF1] animate-spin" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-white text-lg font-mono animate-pulse uppercase tracking-wider">Awaiting Approval...</h3>
-                <p className="text-gray-400 text-sm">Confirm the connection request in your wallet.</p>
-              </div>
-            </ViewBox>
+            <View title={<span className="flex items-center gap-3"><Loader2 size={24} className="animate-spin text-lime shrink-0" /> Waiting for {selected.name}</span>}>
+              <p>Confirm the connection in your wallet. If no window has opened, click the symbol of the wallet in your browser.</p>
+              <button type="button" onClick={backToList} className="btn">Back to the list</button>
+            </View>
           )}
         </div>
       </div>
     </div>
   );
 };
-
 const ProvenanceWalletModal = ({ isOpen, onClose }) => {
   useAutoConnectInWalletApp();
   // The dialog is a separate component, so every opening starts with a fresh state.

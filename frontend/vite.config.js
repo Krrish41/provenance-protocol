@@ -47,6 +47,8 @@ export default defineConfig(({ mode, command }) => {
     // Vite copies variables with this prefix into the public files. Only the browser tests set some.
     envPrefix: 'SITE_TEST_',
     plugins: [tailwindcss(), react(), localApi],
+    // The seal is drawn in a worker, which needs three.js (0.6 MB, 0.15 MB compressed). It loads after the page.
+    build: { chunkSizeWarningLimit: 620 },
     server: { port: 5200, strictPort: true },
     preview: { port: 5201, strictPort: true },
     test: { include: ['tests/unit/**/*.test.js'] },

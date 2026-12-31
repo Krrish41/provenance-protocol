@@ -1,56 +1,33 @@
+import { Toaster } from 'react-hot-toast';
 import Navbar from './Navbar';
 import Footer from './Footer';
-import ParticleGrid from '../effects/ParticleGrid';
-import CursorTrail from '../effects/CursorTrail';
-import { Toaster } from 'react-hot-toast';
 
-const Layout = ({ children }) => {
-  return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#C5C6C7] font-mono relative overflow-x-hidden">
-      <Toaster 
-        position="top-center"
-        toastOptions={{
-          style: {
-            background: '#0B0C10',
-            color: '#66FCF1',
-            border: '1px solid rgba(102, 252, 241, 0.3)',
-            borderRadius: '8px',
-            fontFamily: 'inherit',
-            padding: '16px 24px',
-            fontSize: '14px',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-          },
-          success: {
-            iconTheme: {
-              primary: '#66FCF1',
-              secondary: '#0B0C10',
-            },
-          },
-          error: {
-            duration: 7000,
-            style: {
-              background: '#0B0C10',
-              color: '#ff4b4b',
-              border: '1px solid rgba(255, 75, 75, 0.5)',
-              boxShadow: '0 0 20px rgba(255, 75, 75, 0.2)',
-            },
-          }
-        }}
-      />
-      <div className="fixed inset-0 z-0">
-        <ParticleGrid />
-      </div>
-      <CursorTrail />
-      
-      <div className="relative z-10 flex flex-col min-h-screen">
-        <Navbar />
-        <main className="flex-grow container mx-auto px-4 py-8">
-          {children}
-        </main>
-        <Footer />
-      </div>
-    </div>
-  );
+const TOAST = {
+  style: {
+    maxWidth: 'min(520px, calc(100vw - 32px))',
+    padding: '14px 18px',
+    border: '1px solid var(--color-line)',
+    borderRadius: 'var(--radius-lg)',
+    background: 'var(--color-raised)',
+    color: '#fff',
+    fontSize: '16px',
+    boxShadow: '0 18px 50px rgb(0 0 0 / 0.45)',
+  },
+  success: { duration: 5000, iconTheme: { primary: '#8fe3b4', secondary: '#0a2324' } },
+  error: {
+    duration: 7000,
+    iconTheme: { primary: '#ffa398', secondary: '#0a2324' },
+    style: { borderColor: '#ffa398' },
+  },
 };
+
+const Layout = ({ children }) => (
+  <div className="min-h-screen flex flex-col overflow-x-clip">
+    <Toaster position="top-center" containerStyle={{ top: 88 }} toastOptions={TOAST} />
+    <Navbar />
+    <main className="flex-grow flex flex-col">{children}</main>
+    <Footer />
+  </div>
+);
 
 export default Layout;

@@ -21,7 +21,9 @@ async function openMintForm(page, account) {
 
 /** Moves the mouse onto a card and waits until its panel stands still. Before that, Playwright scrolls to reach a button, and the card slides away. */
 async function openPanel(page, name) {
-  await page.getByRole('heading', { name }).hover();
+  const heading = page.getByRole('heading', { name });
+  await heading.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' })); // clear of the fixed menu bar
+  await heading.hover();
   await page.getByText('Manage Asset').evaluate((title) => Promise.all(title.closest('.animate-slide').getAnimations().map(({ finished }) => finished)));
 }
 
@@ -40,7 +42,7 @@ test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, b
   await expect(page.getByText('Transaction hash copied')).toBeVisible();
   const hash = await page.evaluate(() => window.copied);
   expect((await chain.getTransactionReceipt({ hash })).status).toBe('success');
-  await expect(page.locator('code').getByText(hash)).toBeVisible();
+  await expect(page.getByTitle(hash)).toHaveText(`0x${hash.slice(2, 10)}...${hash.slice(-8)}`);
 
   // Only the picture is on IPFS. Name and description are in the token.
   const details = readDetails(await market.read('tokenURI', [1n]));
@@ -71,10 +73,10 @@ test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, b
   await expect(buyerPage.getByText('1 Item', { exact: true })).toBeVisible();
   await openPanel(buyerPage, 'First Light 🌅');
   await buyerPage.getByLabel('New price in SCAI').fill('0');
-  await buyerPage.getByRole('button', { name: 'LIST & SELL' }).click();
+  await buyerPage.getByRole('button', { name: 'List & Sell' }).click();
   await expect(buyerPage.getByText('Enter a valid price')).toBeVisible();
   await buyerPage.getByLabel('New price in SCAI').fill('3');
-  await buyerPage.getByRole('button', { name: 'LIST & SELL' }).click();
+  await buyerPage.getByRole('button', { name: 'List & Sell' }).click();
   await expect(buyerPage.getByText('Asset listed!')).toBeVisible();
   await expect(buyerPage.getByText('Active Listing', { exact: true })).toBeVisible();
   expect(await market.read('listings', [1n])).toEqual([market.buyer, parseEther('3')]);
@@ -174,6 +176,42 @@ test('missing funds and texts that are too long are noticed before the upload', 
   await submit(page);
   await expect(page.getByText(/Not enough SCAI/)).toBeVisible();
   expect(ipfs.uploads).toBe(0);
+});
+
+test('a mint that gets no answer from the network ends with one', async ({ page, market, ipfs }) => {
+  await openMintForm(page, market.seller);
+  await fillMintForm(page);
+  await expect(page.getByText('Listing fee: 0.025 SCAI')).toBeVisible();
+  let isHanging = true;
+  await page.route(`${RPC}/**`, (route) => { if (!isHanging) return route.fallback(); });
+  await submit(page);
+  await expect(page.getByText('Trying the transaction out on SCAI. Nothing is sent yet.')).toBeVisible();
+  await expect(page.getByText('This stops after 30 seconds at the latest.')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('The SCAI network did not answer. Please try again in a moment.')).toBeVisible({ timeout: 25_000 });
+  expect(ipfs.uploads).toBe(0);
+
+  isHanging = false;
+  await submit(page);
+  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible({ timeout: 15_000 });
+});
+
+test('a mint says when it waits for the wallet to switch the network', async ({ page, market, ipfs }) => {
+  await addWallet(page, market.seller, { chainId: 1 });
+  await page.goto('/mint');
+  await connect(page);
+  await fillMintForm(page);
+  await page.evaluate(() => {
+    const { request } = window.ethereum;
+    window.ethereum.request = async (call) => {
+      if (call.method === 'wallet_switchEthereumChain') await new Promise((resolve) => { window.switchNow = resolve; });
+      return request(call);
+    };
+  });
+  await page.getByRole('button', { name: 'Switch to SCAI & Mint' }).click();
+  await expect(page.getByText('Please switch to SCAI Mainnet in your wallet.')).toBeVisible();
+  await page.evaluate(() => window.switchNow());
+  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+  expect(ipfs.uploads).toBe(1);
 });
 
 test('the fee can change at any time, also to zero', async ({ page, market, ipfs }) => {

@@ -1,28 +1,51 @@
 @import "tailwindcss";
 
-@theme {
-  --color-obsidian: #0B0C10;
-  --color-smoke: #C5C6C7;
-  --color-lime: #66FCF1;
-  --color-steel: #45A29E;
-  
-  /* The fixed-width font of Windows, Mac or Android, so no font has to load. */
-  --font-mono: Consolas, 'SF Mono', Menlo, 'Roboto Mono', monospace;
+@font-face {
+  font-family: Archivo;
+  src: url('./assets/fonts/archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Red Hat Mono';
+  src: url('./assets/fonts/red-hat-mono.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
 
-  /* The only text sizes of the site: 14, 16, 18, 24, 32 and 48 px. */
+@theme {
+  --color-deep: #071a1b;    /* the page */
+  --color-surface: #0e2c2d; /* cards, windows, fields */
+  --color-raised: #174042;  /* what lies on a surface */
+  --color-line: #2b5b5c;
+  --color-silver: #dce6e3;  /* text */
+  --color-mist: #a3bab6;    /* quieter text */
+  --color-lime: #66fcf1;    /* only for what can be clicked */
+  --color-pale: #dbe5e2;    /* the light scenes */
+  --color-ink: #0a2324;     /* text on them */
+  --color-moss: #3d5b5a;    /* quieter text on them */
+  --color-good: #8fe3b4;
+  --color-bad: #ffa398;
+
+  --font-sans: Archivo, 'Segoe UI', system-ui, sans-serif;
+  /* For hashes and addresses only: 0 and O, 8 and B cannot be mixed up in it. */
+  --font-mono: 'Red Hat Mono', Consolas, Menlo, monospace;
+
+  /* The text sizes of the site: 14, 16, 18, 24, 32 and 48 px. Only .display is larger. */
   --text-*: initial;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
-  --text-base--line-height: 1.5rem;
+  --text-base--line-height: 1.6rem;
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.75rem;
   --text-xl: 1.5rem;
   --text-xl--line-height: 2rem;
   --text-2xl: 2rem;
-  --text-2xl--line-height: 2.5rem;
+  --text-2xl--line-height: 2.35rem;
   --text-3xl: 3rem;
-  --text-3xl--line-height: 3.25rem;
+  --text-3xl--line-height: 3.2rem;
 
   /* Corners: lg for buttons, fields and small boxes, xl for cards and windows. */
   --radius-*: initial;
@@ -30,14 +53,10 @@
   --radius-xl: 16px;
 
   /* "backwards", so that nothing is left of an animation once it has ended. */
-  --animate-rise: rise 400ms ease-out backwards;
   --animate-slide: slide 250ms ease-out backwards;
   --animate-pop: pop 200ms ease-out backwards;
   --animate-fade: fade 200ms ease-out backwards;
 
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(20px); }
-  }
   @keyframes slide {
     from { opacity: 0; transform: translateY(100px); }
   }
@@ -49,62 +68,193 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-rise, .animate-slide, .animate-pop, .animate-fade {
-    animation: none;
-  }
+html {
+    scroll-padding-top: 5.5rem; /* what the keyboard reaches must not end up under the menu bar */
+  scrollbar-color: var(--color-line) var(--color-deep);
 }
 
 body {
-  background-color: var(--color-obsidian);
-  color: var(--color-smoke);
-  font-family: var(--font-mono);
+  background: var(--color-deep);
+  color: var(--color-silver);
+  font-family: var(--font-sans);
 }
 
-.interactive {
-  cursor: pointer;
+::selection {
+  background: var(--color-lime);
+  color: var(--color-deep);
 }
 
-/* Global Button Style (The "Boxed" style from Navbar) */
-.provenance-btn {
-  min-height: 44px;
-  padding: 0.5rem 1.5rem;
-  border: 1px solid #66FCF1;
-  background-color: #0B0C10;
-  color: #66FCF1;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  letter-spacing: 0.05em;
-  border-radius: var(--radius-lg);
-  transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-transform: uppercase;
+:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 3px;
 }
 
-.provenance-btn:hover:not(:disabled) {
-  background-color: #66FCF1;
-  color: #0B0C10;
-  box-shadow: 0 0 15px rgba(102, 252, 241, 0.5);
+.text-ink :focus-visible {
+  outline-color: var(--color-ink);
 }
 
-.provenance-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+@layer components {
+  /* Wide and heavy, for the title of a page or scene. */
+  .display {
+    font-size: 2rem;
+    font-weight: 800;
+    font-stretch: 112%;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  @media (min-width: 768px) {
+    .display {
+      font-size: clamp(3rem, 5.2vw, 5.5rem);
+      font-stretch: 125%;
+    }
+  }
+
+  .page {
+    width: 100%;
+    max-width: 92rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4.5vw, 4.5rem);
+  }
+
+  /* As wide as the screen. On a phone the letters are narrower instead of smaller. */
+  .hero-title {
+    font-size: max(3rem, min(17vw, 19svh));
+    font-weight: 820;
+    font-stretch: 86%;
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+  }
+  @media (min-width: 640px) {
+    .hero-title {
+      font-size: max(3rem, min(11.4vw, 19svh, 10.3rem));
+      font-stretch: 125%;
+    }
+  }
+
+  .sum {
+    font-size: max(2rem, min(5.9vw, 6.5rem));
+    font-weight: 800;
+    font-stretch: 112%;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+  }
+
+  /* Pictures in the gallery lean towards the mouse. See useTilt.js. */
+  .tilt {
+    transform: rotateX(var(--turn-x, 0deg)) rotateY(var(--turn-y, 0deg));
+    transition: transform 260ms ease-out;
+  }
+  .shine {
+    position: absolute;
+    inset: 0 -60%;
+    background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.2) 50%, transparent 62%);
+    transform: translateX(var(--light, -70%));
+    transition: transform 260ms ease-out;
+    pointer-events: none;
+  }
+  .mirror {
+    position: absolute;
+    inset: calc(100% + 6px) 0 auto;
+    height: 100%;
+    background-position: center;
+    background-size: cover;
+    transform: scaleY(-1);
+    opacity: 0.32;
+    mask-image: linear-gradient(to top, #000, transparent 20%);
+    pointer-events: none;
+  }
+  @media (min-width: 768px) {
+    .mirror {
+      mask-image: linear-gradient(to top, #000, transparent 42%);
+    }
+  }
+
+  .btn,
+  .btn-main {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.625rem 1.375rem;
+    border: 1px solid var(--color-lime);
+    border-radius: var(--radius-lg);
+    font-size: var(--text-base);
+    font-weight: 650;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 180ms, color 180ms, transform 120ms;
+  }
+  .btn {
+    background: transparent;
+    color: var(--color-lime);
+  }
+  .btn-main {
+    background: var(--color-lime);
+    color: var(--color-deep);
+  }
+  .btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-lime) 16%, transparent);
+  }
+  .btn-main:hover:not(:disabled) {
+    background: #c4fffb;
+  }
+  .btn:active:not(:disabled),
+  .btn-main:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+  .btn:disabled,
+  .btn-main:disabled {
+    border-color: var(--color-line);
+    background: var(--color-surface);
+    color: var(--color-mist);
+    cursor: not-allowed;
+  }
+  .btn-warn {
+    border-color: var(--color-bad);
+    color: var(--color-bad);
+  }
+  .btn-warn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-bad) 16%, transparent);
+  }
+  .text-ink .btn {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+  .text-ink .btn:hover {
+    background: var(--color-ink);
+    color: var(--color-pale);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 52px;
+    padding: 0.75rem 1rem;
+    border: 1px solid #4b8180;
+    border-radius: var(--radius-lg);
+    background: var(--color-deep);
+    color: #fff;
+    transition: border-color 180ms;
+  }
+  .field::placeholder {
+    color: #87a29e;
+  }
+  .field:hover:not(:disabled),
+  .field:focus {
+    border-color: var(--color-lime);
+  }
+  .field:disabled {
+    border-color: var(--color-line);
+    color: var(--color-mist);
+  }
 }
 
-/* Custom Scrollbar */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #0B0C10;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #45A29E;
-  border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #66FCF1;
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

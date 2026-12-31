@@ -3,8 +3,9 @@ import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstac
 import { useConfig } from 'wagmi';
 import { MARKETPLACE_ADDRESS } from '../utils/contract';
 import {
-  fetchHeldCount, fetchHeldPage, fetchListedCount, fetchListedPage, fetchListingFee, fetchMarketCount, fetchMarketPage, PAGE_SIZE, sendCall,
+  fetchHeldCount, fetchHeldPage, fetchItem, fetchListedCount, fetchListedPage, fetchListingFee, fetchMarketCount, fetchMarketPage, PAGE_SIZE, sendCall,
 } from '../utils/market';
+import { fetchHistory } from '../utils/history';
 import { fetchMetadata } from '../utils/metadata';
 
 const FRESH_FOR = 30_000;
@@ -47,7 +48,7 @@ function useNfts(queryKey, fetchPage) {
     getNextPageParam: (page) => (page.length === PAGE_SIZE ? page.at(-1).tokenId : undefined),
     select: joinPages,
     staleTime: FRESH_FOR,
-    retry: 1,
+    retry: false, // the nodes are already asked twice
   });
   return { nfts: useDetails(data), isPending, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError };
 }
@@ -65,6 +66,28 @@ export function useListedNfts(account) {
 export function useHeldNfts(account) {
   const config = useConfig();
   return useNfts(marketKey('held', account), (before) => fetchHeldPage(config, account, before));
+}
+
+/** One asset. `nft` is null if there is no token with this number. */
+export function useNft(tokenId) {
+  const config = useConfig();
+  const queryClient = useQueryClient();
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: marketKey('item', tokenId),
+    queryFn: () => fetchItem(config, tokenId),
+    staleTime: FRESH_FOR,
+    retry: false,
+    // A list that was open before already has it.
+    placeholderData: () => queryClient.getQueriesData({ queryKey: marketKey() })
+      .flatMap(([, list]) => list?.pages?.flat() ?? []).find((item) => item.tokenId === tokenId),
+  });
+  const [nft] = useDetails(data ? [data] : NO_ITEMS);
+  return { nft: data === null ? null : nft, isPending, isError, refetch };
+}
+
+/** What has happened to an asset since its mint, oldest first. */
+export function useHistory(tokenId) {
+  return useQuery({ queryKey: marketKey('history', tokenId), queryFn: () => fetchHistory(tokenId), staleTime: FRESH_FOR, retry: 1 });
 }
 
 /** How many assets are for sale, or undefined while that is unknown. */

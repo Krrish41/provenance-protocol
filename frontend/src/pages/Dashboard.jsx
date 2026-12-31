@@ -1,32 +1,23 @@
-import { useState } from 'react';
 import { useConnection } from 'wagmi';
 import { Link } from 'react-router-dom';
-import { LayoutGrid, ListFilter, Plus } from 'lucide-react';
-import NFTModal from '../components/ui/NFTModal';
 import NFTList from '../components/ui/NFTList';
 import ConnectPrompt from '../components/ui/ConnectPrompt';
 import ManagementNFTCard from '../components/ui/ManagementNFTCard';
 import { useAccountCount, useHeldNfts, useListedNfts } from '../hooks/useMarket';
+import { shorten } from '../utils/format';
 
-const Section = ({ icon, title, subtitle, list, isListed, empty, onSelect }) => (
-  <section>
-    <div className="flex items-center gap-4 mb-10">
-      {icon}
-      <div>
-        <h2 className="text-xl md:text-2xl font-bold text-white uppercase tracking-tight">{title}</h2>
-        <p className="text-gray-400 text-base">{subtitle}</p>
-      </div>
-      <div className={`h-[1px] flex-grow bg-gradient-to-r ${isListed ? 'from-emerald-500/30' : 'from-[#45A29E]/30'} to-transparent ml-4 hidden md:block`} />
-    </div>
-
+const Section = ({ title, subtitle, list, empty }) => (
+  <section className="border-t border-line pt-8">
+    <h2 className="text-xl md:text-2xl font-bold text-white">{title}</h2>
+    <p className="mt-1 mb-8 text-lg">{subtitle}</p>
     <NFTList
       list={list}
-      empty={(
-        <div className="py-20 px-4 border-2 border-dashed border-[#45A29E]/10 rounded-xl text-center bg-black/20 flex flex-col items-center justify-center gap-4">
-          {empty}
+      empty={<div className="pb-6">{empty}</div>}
+      renderList={(nfts) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+          {nfts.map((nft) => <ManagementNFTCard key={nft.tokenId} item={nft} />)}
         </div>
       )}
-      renderCard={(nft) => <ManagementNFTCard key={nft.tokenId} item={nft} onClick={onSelect} />}
     />
   </section>
 );
@@ -35,82 +26,39 @@ const ConnectedDashboard = ({ address }) => {
   const listed = useListedNfts(address);
   const held = useHeldNfts(address);
   const count = useAccountCount(address);
-  const [selectedId, setSelectedId] = useState(null);
-
-  const selectedNft = [...listed.nfts, ...held.nfts].find(({ tokenId }) => tokenId === selectedId);
-  const select = ({ tokenId }) => setSelectedId(tokenId);
 
   return (
-    <div className="py-8 px-4 md:px-0">
-      {/* Header */}
-      <div className="animate-rise flex flex-col md:flex-row justify-between items-start md:items-center mb-16 gap-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-wide mb-2">
-            Dashboard
-          </h1>
-          <p className="text-gray-400 font-mono text-base tracking-wide">
-            CONNECTED AS: {address.slice(0, 6)}...{address.slice(-4)}
-          </p>
-        </div>
+    <div className="page pt-10 md:pt-16 pb-24">
+      <h1 className="display text-white">Dashboard</h1>
+      <p className="mt-5 mb-14 flex flex-wrap gap-x-10 gap-y-1 text-lg">
+        <span>Connected as <span className="font-mono text-white">{shorten(address)}</span></span>
+        <span className="font-bold text-white">{count ?? '–'} {count === 1 ? 'Item' : 'Items'}</span>
+      </p>
 
-        <div className="bg-[#1e2024] px-6 py-3 rounded-xl border border-[#45A29E]/30 backdrop-blur-sm">
-          <p className="text-gray-400 text-sm uppercase font-bold tracking-wider mb-1">Total Assets</p>
-          <p className="text-xl font-bold text-white font-mono">
-            {count ?? '–'} <span className="text-base text-gray-400">{count === 1 ? 'Item' : 'Items'}</span>
-          </p>
-        </div>
-      </div>
-
-      <div className="space-y-24">
+      <div className="space-y-20">
         <Section
-          isListed
           title="Active Listings"
           subtitle="Your NFTs that are for sale right now."
-          icon={(
-            <div className="w-12 h-12 shrink-0 bg-emerald-500/10 rounded-xl flex items-center justify-center border border-emerald-500/20">
-              <ListFilter className="text-emerald-400" size={24} />
-            </div>
-          )}
           list={listed}
-          onSelect={select}
           empty={(
             <>
-              <p className="text-[#C5C6C7] font-medium">You don't have any items listed for sale.</p>
-              <Link
-                to="/mint"
-                className="bg-[#66FCF1] text-[#0B0C10] px-8 py-3 rounded-lg hover:bg-[#45A29E] transition-all text-sm uppercase font-bold tracking-wider flex items-center gap-2 shadow-[0_0_20px_rgba(102,252,241,0.2)]"
-              >
-                <Plus size={18} /> Mint New Asset
-              </Link>
+              <p className="text-lg text-white">You don't have any items listed for sale.</p>
+              <Link to="/mint" className="btn-main mt-5">Mint New Asset</Link>
             </>
           )}
         />
-
         <Section
           title="Personal Holdings"
           subtitle="NFTs in your wallet that are not for sale."
-          icon={(
-            <div className="w-12 h-12 shrink-0 bg-[#66FCF1]/10 rounded-xl flex items-center justify-center border border-[#66FCF1]/20">
-              <LayoutGrid className="text-[#66FCF1]" size={24} />
-            </div>
-          )}
           list={held}
-          onSelect={select}
           empty={(
             <>
-              <p className="text-[#C5C6C7] font-medium">Your collection is currently empty.</p>
-              <Link
-                to="/explore"
-                className="text-[#66FCF1] border border-[#66FCF1] px-8 py-3 rounded-lg hover:bg-[#66FCF1]/10 transition-all text-sm uppercase font-bold tracking-wider"
-              >
-                Explore Market
-              </Link>
+              <p className="text-lg text-white">Your collection is currently empty.</p>
+              <Link to="/explore" className="btn mt-5">Explore Market</Link>
             </>
           )}
         />
       </div>
-
-      {selectedNft && <NFTModal nft={selectedNft} onClose={() => setSelectedId(null)} />}
     </div>
   );
 };

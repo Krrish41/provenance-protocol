@@ -1,8 +1,8 @@
 const LoadError = ({ onRetry }) => (
-  <div role="alert" className="text-center py-20 px-4 text-[#C5C6C7] bg-[#1e2024]/30 rounded-xl border border-red-500/30">
-    <p className="text-lg mb-2">Could not reach the SCAI network</p>
-    <p className="text-sm text-gray-400 mb-8">Your assets are safe on the chain. Only this page could not load them.</p>
-    <button type="button" onClick={() => onRetry()} className="provenance-btn mx-auto">Try Again</button>
+  <div role="alert" className="py-16 max-w-xl">
+    <p className="text-2xl font-bold text-white">Could not reach the SCAI network</p>
+    <p className="mt-3 text-lg">Your assets are safe on the chain. Only this page could not load them.</p>
+    <button type="button" onClick={() => onRetry()} className="btn-main mt-7">Try Again</button>
   </div>
 );
 

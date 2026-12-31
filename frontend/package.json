@@ -24,6 +24,7 @@
     "react-hot-toast": "^2.6.0",
     "react-router-dom": "^7.14.2",
     "tailwindcss": "^4.2.4",
+    "three": "0.188.0",
     "viem": "^2.58.18",
     "wagmi": "^3.7.12"
   },

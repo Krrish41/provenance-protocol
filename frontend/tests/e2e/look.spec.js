@@ -2,7 +2,7 @@
 import { addWallet, chain, connect, expect, image, test } from './helpers.js';
 import { RPC } from './constants.js';
 
-const SIZES = [14, 16, 18, 24, 32, 48]; // the text sizes of src/index.css
+const SIZES = [14, 16, 18, 24, 32, 48]; // the text sizes of src/index.css, only titles are larger
 const TARGET = 44; // the smallest area that is easy to hit with a finger
 const TEXT = 'A longer description, so that a card has to shorten it. It names 0x67c7Dcb2A1eD86a11aDCE6058a0B38C43bc091d2, which cannot be broken at a space.';
 
@@ -24,23 +24,24 @@ function findFlaws({ sizes, target }) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
 
+  const opacityOf = (el) => (el ? Number(getComputedStyle(el).opacity) * opacityOf(el.parentElement) : 1);
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const text = texts.currentNode.textContent.trim().slice(0, 40);
     const el = texts.currentNode.parentElement;
     if (!text || ['STYLE', 'SCRIPT', 'NOSCRIPT'].includes(el.tagName) || !isSeen(el)) continue;
+    if (el.closest('svg') || opacityOf(el) < 0.05) continue; // the lettering of the seal, and texts that are not shown yet
     const { fontSize, fontWeight, color, overflow } = getComputedStyle(el);
     const px = parseFloat(fontSize);
-    if (!sizes.includes(px)) flaws.add(`"${text}" has ${px} px`);
+    if (!sizes.includes(px) && px < Math.max(...sizes)) flaws.add(`"${text}" has ${px} px`);
     if (overflow === 'hidden' && el.scrollWidth > el.clientWidth + 1) flaws.add(`"${text}" is cut off`);
 
     // Contrast, WCAG 2.2: 4.5 to 1, large text 3 to 1. Text that cannot be used at the moment is left out.
     if (el.closest(':disabled') || el.closest('label')?.querySelector(':disabled')) continue;
-    let opacity = 1;
+    const opacity = opacityOf(el);
     const backgrounds = [];
     for (let node = el; node; node = node.parentElement) {
       const style = getComputedStyle(node);
-      opacity *= Number(style.opacity);
       backgrounds.unshift(toRgba(style.backgroundColor));
     }
     const back = backgrounds.reduce((below, layer) => blend(layer, below), [11, 12, 16]);
@@ -82,6 +83,12 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
         await expect(path === '/explore' ? page.getByText('No items in marketplace') : page.getByRole('heading').first()).toBeVisible();
         await check(page, name);
       }
+      await page.goto('/');
+      for (const part of [1, 2, 3, 4]) {
+        await page.evaluate((screens) => window.scrollTo(0, screens * window.innerHeight), part);
+        await check(page, `home-part-${part}`, { fullPage: false });
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
       await menu(page);
       await check(page, 'menu-no-wallet', { fullPage: false });
       await page.getByRole('button', { name: 'Connect Wallet' }).first().click();
@@ -107,9 +114,9 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
       await connectHere(page);
       await expect(page.getByRole('button', { name: 'Load again' })).toBeVisible({ timeout: 15_000 });
       await check(page, 'explore');
-      await page.getByRole('button', { name: 'A rather long name' }).click();
-      await check(page, 'asset-window', { fullPage: false });
-      await page.getByRole('button', { name: 'Close' }).click();
+      await page.getByRole('link', { name: 'A rather long name' }).click();
+      await expect(page.getByRole('heading', { name: 'From the mint to the owner' })).toBeVisible();
+      await check(page, 'token');
       if (isPhone) await menu(page); else await page.getByRole('button', { name: 'Wallet', exact: true }).click();
       await check(page, 'wallet-menu', { fullPage: false });
 
@@ -171,7 +178,7 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
       expect(ipfs.uploads).toBe(1);
 
       // The hash stands in one line.
-      const { height } = await page.locator('code').boundingBox();
+      const { height } = await page.locator('code').first().boundingBox();
       expect(height).toBeLessThan(40);
     });
 

@@ -1,77 +1,61 @@
-import { Database, Shield, Activity, Workflow } from 'lucide-react';
+import TextPage from '../components/ui/TextPage';
+import { EXPLORER_URL } from '../utils/chain';
+import { MARKETPLACE_ADDRESS } from '../utils/contract';
 
-const ProtocolDocs = () => {
-  return (
-    <div className="animate-rise py-8 px-4 md:px-0 max-w-4xl mx-auto">
-      <h1 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-wide mb-12 border-b border-[#45A29E]/30 pb-4">
-        Protocol Architecture
-      </h1>
+const SECTIONS = [
+  {
+    title: 'How it works',
+    children: (
+      <>
+        <p>When you mint an image, the image is stored on IPFS. Its name, its description and the address of the image are stored in the token itself.</p>
+        <p>While a token is for sale, the contract holds it. When a buyer pays the asking price, the payment goes to the seller and the token to the buyer, in the same transaction. The protocol earns a fixed fee per listing and takes nothing from the sale.</p>
+      </>
+    ),
+  },
+  {
+    title: 'From an image to a listing',
+    children: (
+      <ol className="list-decimal pl-6 space-y-3">
+        <li>The image is uploaded to IPFS via Pinata.</li>
+        <li>Name, description and the address of the image are packed into a small JSON document.</li>
+        <li>The document is passed to the contract on SCAI Mainnet, which stores it in a new ERC-721 token.</li>
+        <li>The token is listed at a fixed price in SCAI until somebody buys it or you take it back.</li>
+      </ol>
+    ),
+  },
+  {
+    title: 'What the seal shows',
+    children: (
+      <>
+        <p>The seal of a token is drawn from its data. Its 64 teeth are the 64 characters of the transaction that minted it: 0 is the shortest tooth, f the longest. The characters stand in the ring below their teeth, clockwise from the top. The image lies in the middle.</p>
+        <p>The history of a token comes from the public explorer of SCAI. If the explorer does not answer, the seal has a smooth edge and the page says so. Buying and selling do not depend on it.</p>
+      </>
+    ),
+  },
+  {
+    title: 'The network',
+    children: (
+      <>
+        <p>SCAI Mainnet makes a new block about every two seconds. The network fee is small: minting the first NFT cost 0.0006 SCAI on 31st December 2026.</p>
+        <p>
+          The contract stands at{' '}
+          <a href={`${EXPLORER_URL}/address/${MARKETPLACE_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="font-mono underline underline-offset-4 break-all">{MARKETPLACE_ADDRESS}</a>.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: 'Security and control',
+    children: (
+      <>
+        <p>The contract builds on OpenZeppelin's audited contracts for the ERC-721 standard. The marketplace itself has not been audited by a third party.</p>
+        <p>Every market function that moves tokens or money is guarded, so no wallet can call back into a sale that is still running. If a seller's wallet refuses a payment, the sale still goes through and the money waits in the contract for that seller.</p>
+        <p>The contract cannot be upgraded, so its rules stay as they were deployed. Its owner can change the listing fee and withdraw collected fees, but cannot touch tokens, prices or the money of sellers.</p>
+      </>
+    ),
+  },
+];
 
-      <div className="space-y-12 md:space-y-16">
-        
-        <section className="bg-[#1e2024]/50 border border-[#45A29E]/30 rounded-xl p-6 md:p-8 backdrop-blur-sm">
-          <div className="flex items-center gap-3 md:gap-4 mb-6">
-            <div className="shrink-0 p-2 md:p-3 bg-[#66FCF1]/10 rounded-lg text-[#66FCF1]">
-              <Workflow className="w-6 h-6 md:w-8 md:h-8" />
-            </div>
-            <h3 className="text-lg md:text-xl font-bold text-white">1. How It Works</h3>
-          </div>
-          <p className="text-[#C5C6C7] leading-relaxed mb-4">
-            The Provenance Protocol acts as a decentralized escrow and registry system. When a user mints a digital asset, its image is stored on the InterPlanetary File System (IPFS). Its name, its description and the address of the image are stored in the token itself.
-          </p>
-          <p className="text-[#C5C6C7] leading-relaxed">
-            Upon listing, the smart contract takes temporary custody of the ERC-721 token (escrow). When a buyer meets the asking price, the protocol executes an atomic swap: the payment goes to the seller and the asset goes directly to the buyer's wallet. The protocol earns a fixed fee per listing and takes nothing from the sale.
-          </p>
-        </section>
-
-        <section className="bg-[#1e2024]/50 border border-[#45A29E]/30 rounded-xl p-6 md:p-8 backdrop-blur-sm">
-          <div className="flex items-center gap-3 md:gap-4 mb-6">
-            <div className="shrink-0 p-2 md:p-3 bg-[#66FCF1]/10 rounded-lg text-[#66FCF1]">
-              <Activity className="w-6 h-6 md:w-8 md:h-8" />
-            </div>
-            <h3 className="text-lg md:text-xl font-bold text-white">2. Asset Lifecycle</h3>
-          </div>
-          <ol className="list-decimal list-inside text-[#C5C6C7] space-y-4 ml-2">
-            <li><strong className="text-white">Creation:</strong> The image is uploaded to IPFS via Pinata.</li>
-            <li><strong className="text-white">Metadata Generation:</strong> The name, the description and the image address are packed into a small JSON document.</li>
-            <li><strong className="text-white">Tokenization:</strong> The document is passed to the SCAI Mainnet smart contract, which stores it in a unique ERC-721 token.</li>
-            <li><strong className="text-white">Market Listing:</strong> The token is listed at a fixed SCAI price until somebody buys it or you take it back.</li>
-          </ol>
-        </section>
-
-        <section className="bg-[#1e2024]/50 border border-[#45A29E]/30 rounded-xl p-6 md:p-8 backdrop-blur-sm">
-          <div className="flex items-center gap-3 md:gap-4 mb-6">
-            <div className="shrink-0 p-2 md:p-3 bg-[#66FCF1]/10 rounded-lg text-[#66FCF1]">
-              <Database className="w-6 h-6 md:w-8 md:h-8" />
-            </div>
-            <h3 className="text-lg md:text-xl font-bold text-white">3. Protocol Architecture</h3>
-          </div>
-          <p className="text-[#C5C6C7] leading-relaxed mb-4">
-            The system relies on the <strong className="text-white">SCAI Mainnet</strong> for consensus and state management. The core contract builds on OpenZeppelin's audited contracts for the ERC-721 standard. The marketplace itself has not been audited by a third party.
-          </p>
-          <p className="text-[#C5C6C7] leading-relaxed">
-            SCAI makes a new block about every two seconds. The network fee is small: minting the first NFT cost 0.0006 SCAI on 31st December 2026.
-          </p>
-        </section>
-
-        <section className="bg-[#1e2024]/50 border border-[#45A29E]/30 rounded-xl p-6 md:p-8 backdrop-blur-sm">
-          <div className="flex items-center gap-3 md:gap-4 mb-6">
-            <div className="shrink-0 p-2 md:p-3 bg-[#66FCF1]/10 rounded-lg text-[#66FCF1]">
-              <Shield className="w-6 h-6 md:w-8 md:h-8" />
-            </div>
-            <h3 className="text-lg md:text-xl font-bold text-white">4. Security and Control</h3>
-          </div>
-          <p className="text-[#C5C6C7] leading-relaxed mb-4">
-            The <strong className="text-white">NFTMarketplace.sol</strong> contract uses <code className="bg-[#0B0C10] px-2 py-1 rounded-lg text-gray-400 text-sm">ReentrancyGuard</code> on every market function that moves tokens or money, so no wallet can call back into a sale that is still running. If a seller's wallet refuses a payment, the sale still goes through and the money waits in the contract for that seller.
-          </p>
-          <p className="text-[#C5C6C7] leading-relaxed">
-            The contract cannot be upgraded, so its rules stay as they were deployed. The owner of the contract can change the listing fee and withdraw collected fees, but cannot touch assets, prices or the money of sellers.
-          </p>
-        </section>
-
-      </div>
-    </div>
-  );
-};
+const ProtocolDocs = () => <TextPage title="Protocol Architecture" sections={SECTIONS} />;
 
 export default ProtocolDocs;

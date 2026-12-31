@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { formatEther } from 'viem';
+import { Link } from 'react-router-dom';
 import { useConfig } from 'wagmi';
 import toast from 'react-hot-toast';
-import { Tag, XCircle, RefreshCw, ChevronUp, Settings2 } from 'lucide-react';
+import { ChevronDown, RefreshCw, Settings2 } from 'lucide-react';
 import NFTImage from './NFTImage';
 import { useListingFee } from '../../hooks/useMarket';
 import { useTransaction } from '../../hooks/useTransaction';
-import { fetchListingFee, parsePrice } from '../../utils/market';
+import { askListingFee, parsePrice } from '../../utils/market';
 
-const ManagementNFTCard = ({ item, onClick }) => {
+const ManagementNFTCard = ({ item }) => {
   const [newPrice, setNewPrice] = useState('');
   const [isWorking, setIsWorking] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const config = useConfig();
   const fee = useListingFee();
   const runTransaction = useTransaction();
+  const page = `/token/${item.tokenId}`;
 
   const run = async (getCall, successText) => {
     setIsWorking(true);
@@ -32,123 +34,77 @@ const ManagementNFTCard = ({ item, onClick }) => {
     const price = parsePrice(newPrice);
     if (!price) return toast.error('Enter a valid price');
     run(
-      async () => ({
-        functionName: 'resellToken',
-        args: [BigInt(item.tokenId), price],
-        value: await fetchListingFee(config),
-      }),
+      async () => ({ functionName: 'resellToken', args: [BigInt(item.tokenId), price], value: await askListingFee(config) }),
       'Asset listed!',
     );
   };
 
   return (
-    <div
+    <article
       // Only a real mouse opens the panel by hovering. On a touch screen the Manage button does it.
       onPointerEnter={(e) => e.pointerType === 'mouse' && setIsPanelOpen(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setIsPanelOpen(false)}
-      className="animate-rise relative bg-[#1e2024]/90 border border-[#45A29E]/30 rounded-xl overflow-hidden flex flex-col group h-full transition-shadow duration-300 hover:shadow-[0_10px_40px_-10px_rgba(102,252,241,0.4)]"
+      className="flex flex-col min-w-0"
     >
-      <div className="relative aspect-square overflow-clip">
-        <div onClick={() => onClick(item)} className="w-full h-full interactive">
-          <NFTImage nft={item} className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-110" />
-        </div>
+      <div className="relative aspect-square overflow-clip rounded-lg bg-raised ring-1 ring-white/10 shadow-[0_26px_50px_-18px_rgb(0_0_0/0.8)]">
+        <NFTImage nft={item} className="object-cover w-full h-full" />
+        <Link to={page} tabIndex={-1} aria-hidden="true" className="absolute inset-0" />
 
-        <div className="absolute top-4 left-4 z-10 pointer-events-none">
-          <span className={`px-3 py-1.5 rounded-full text-sm font-bold uppercase tracking-wide backdrop-blur-md border ${
-            item.isListed
-              ? 'bg-[#0B0C10]/80 text-emerald-400 border-emerald-500/50'
-              : 'bg-[#0B0C10]/80 text-white border-[#45A29E]'
-          }`}>
-            {item.isListed ? 'Active Listing' : 'In Wallet'}
-          </span>
-        </div>
+        <span className={`absolute top-3 left-3 pointer-events-none px-3 py-1.5 rounded-lg text-sm font-semibold bg-deep ${item.isListed ? 'text-good' : 'text-white'}`}>
+          {item.isListed ? 'Active Listing' : 'In Wallet'}
+        </span>
 
         {(isPanelOpen || isWorking) && (
-          <div className="animate-slide absolute inset-0 bg-[#0B0C10]/90 backdrop-blur-md z-20 p-4 sm:p-6 flex flex-col justify-center items-center text-center">
-            <div className="w-full space-y-3">
-              <div>
-                <h4 className="text-[#C5C6C7] text-sm font-bold uppercase tracking-wider">Manage Asset</h4>
-                <button type="button" onClick={() => onClick(item)} className="text-white text-lg font-bold truncate px-2 min-h-11 max-w-full hover:text-[#66FCF1]">
-                  {item.name}
-                </button>
-              </div>
-
-              {item.isListed ? (
-                <div className="space-y-4 w-full">
-                  <div className="bg-black/40 p-3 rounded-lg border border-[#45A29E]/20">
-                    <p className="text-gray-400 text-sm uppercase">Current Price</p>
-                    <p className="text-white font-mono text-lg font-bold truncate">{item.price} SCAI</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    disabled={isWorking}
-                    className="w-full py-3 bg-red-500/10 text-red-400 border border-red-500/50 rounded-lg hover:bg-red-500/20 transition-all flex items-center justify-center gap-2 font-bold disabled:opacity-50"
-                  >
-                    {isWorking ? <RefreshCw className="animate-spin" size={18} /> : <XCircle size={18} />}
-                    {isWorking ? 'Processing...' : 'Delist Asset'}
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleResell} noValidate className="space-y-3 w-full">
-                  <div className="relative">
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      aria-label="New price in SCAI"
-                      placeholder="0.00"
-                      value={newPrice}
-                      disabled={isWorking}
-                      onChange={(e) => setNewPrice(e.target.value)}
-                      className="w-full bg-black/60 border border-[#45A29E]/40 rounded-lg py-4 pl-4 pr-18 text-white placeholder:text-gray-600 focus:border-[#66FCF1] outline-none transition-all font-mono"
-                    />
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[#C5C6C7] text-base font-bold uppercase pointer-events-none">
-                      SCAI
-                    </div>
-                  </div>
-                  {fee > 0n && <p className="text-[#C5C6C7] text-sm">Listing fee: {formatEther(fee)} SCAI</p>}
-
-                  <button
-                    type="submit"
-                    disabled={isWorking}
-                    className="w-full py-4 bg-[#66FCF1] text-[#0B0C10] rounded-lg hover:bg-[#45A29E] transition-all flex items-center justify-center gap-2 font-black shadow-[0_0_20px_rgba(102,252,241,0.2)] disabled:opacity-50"
-                  >
-                    {isWorking ? <RefreshCw className="animate-spin" size={18} /> : <Tag size={18} />}
-                    {isWorking ? 'Listing...' : 'LIST & SELL'}
-                  </button>
-                </form>
-              )}
-              <button type="button" onClick={() => setIsPanelOpen(false)} className="text-gray-400 hover:text-white text-sm uppercase tracking-wider min-h-11 px-3 flex items-center gap-1 mx-auto">
-                <ChevronUp size={16} /> Hide
+          <div className="animate-slide absolute inset-x-0 bottom-0 z-20 p-4 sm:p-5 bg-surface border-t border-line">
+            <h4 className="text-base text-mist">Manage Asset</h4>
+            {item.isListed ? (
+              <button type="button" onClick={handleCancel} disabled={isWorking} className="btn w-full mt-3">
+                {isWorking && <RefreshCw className="animate-spin" size={18} />}
+                {isWorking ? 'Processing...' : 'Delist Asset'}
               </button>
-            </div>
+            ) : (
+              <form onSubmit={handleResell} noValidate className="mt-3 space-y-3">
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    aria-label="New price in SCAI"
+                    placeholder="0.00"
+                    value={newPrice}
+                    disabled={isWorking}
+                    onChange={(e) => setNewPrice(e.target.value)}
+                    className="field !pr-18"
+                  />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 font-semibold pointer-events-none">SCAI</span>
+                </div>
+                {fee > 0n && <p className="text-base">Listing fee: {formatEther(fee)} SCAI</p>}
+                <button type="submit" disabled={isWorking} className="btn-main w-full">
+                  {isWorking && <RefreshCw className="animate-spin" size={18} />}
+                  {isWorking ? 'Listing...' : 'List & Sell'}
+                </button>
+              </form>
+            )}
+            <button type="button" onClick={() => setIsPanelOpen(false)} className="flex items-center gap-1 mx-auto mt-2 px-3 min-h-11 text-base text-silver hover:text-white cursor-pointer">
+              <ChevronDown size={18} /> Hide
+            </button>
           </div>
         )}
       </div>
 
-      <div className="p-5 flex flex-col flex-grow bg-gradient-to-b from-transparent to-black/20">
-        <div className="flex justify-between items-start gap-2 mb-2">
-          <h3 className="text-lg font-bold text-white group-hover:text-[#66FCF1] transition-colors truncate">{item.name}</h3>
-          <span className="text-gray-400 text-base font-mono leading-7">#{item.tokenId}</span>
+      <div className="flex items-start justify-between gap-4 pt-4">
+        <div className="min-w-0">
+          <h3 className="text-xl font-bold text-white break-words">
+            <Link to={page} className="inline-block min-h-11 min-w-11 py-1.5 -my-1.5 hover:text-lime transition-colors">
+              <span className="line-clamp-2">{item.name}</span>
+            </Link>
+          </h3>
+          <p className="mt-1 text-lg break-words">{item.isListed ? `${item.price} SCAI` : 'Not for sale'}</p>
         </div>
-        <p className="text-[#C5C6C7] text-sm line-clamp-2 mb-4 break-words">{item.description}</p>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-4 border-t border-[#45A29E]/10">
-          <div className="min-w-0">
-            <p className="text-sm text-gray-400 uppercase tracking-wider mb-1">Price</p>
-            <p className="text-lg leading-tight font-bold text-white break-words">{item.isListed ? `${item.price} SCAI` : 'Not for sale'}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsPanelOpen((open) => !open)}
-            aria-expanded={isPanelOpen}
-            className="h-11 px-3 shrink-0 rounded-lg bg-[#45A29E]/10 flex items-center gap-2 border border-[#45A29E]/40 text-[#66FCF1] hover:border-[#66FCF1] text-sm font-bold"
-          >
-            <Settings2 size={18} /> Manage
-          </button>
-        </div>
+        <button type="button" onClick={() => setIsPanelOpen((open) => !open)} aria-expanded={isPanelOpen} className="btn shrink-0 !px-4">
+          <Settings2 size={18} /> Manage
+        </button>
       </div>
-    </div>
+    </article>
   );
 };
 

@@ -1,5 +1,5 @@
 export const NOT_ENOUGH_FUNDS = 'Not enough SCAI in this wallet for the amount plus the network fee.';
-const NETWORK_PROBLEM = 'The SCAI network did not answer. Please try again in a moment.';
+export const NETWORK_PROBLEM = 'The SCAI network did not answer. Please try again in a moment.';
 
 const CONTRACT_ERRORS = {
   PriceMustBeGreaterThanZero: 'The price must be greater than 0.',
@@ -13,6 +13,9 @@ const CONTRACT_ERRORS = {
 
 const find = (error, test) => (typeof error?.walk === 'function' ? error.walk(test) : test(error) ? error : null);
 const hasName = (...names) => (error) => names.includes(error?.name);
+
+/** Whether the contract itself said no. */
+export const isRevert = (error) => !!find(error, hasName('ContractFunctionRevertedError'));
 
 /** One readable sentence for errors from the wallet, the network, the contract or an upload. */
 export function describeError(error, fallback = 'Something went wrong. Please try again.') {
