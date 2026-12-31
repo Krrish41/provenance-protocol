@@ -14,22 +14,25 @@ const loadPicture = (url) => new Promise((resolve, reject) => {
 
 /**
  * The seal of a token in glass and metal. It turns with the pointer and can be spun by hand. A drawing of it stands
- * there until the real one is loaded, and stays if the device or the picture does not allow it.
+ * there until the real one is complete, and stays if the device or the picture does not allow it.
  *
  * `hash` is the transaction that made the token, or null for a smooth edge. With `isNew` its teeth are cut in front of
  * the visitor. The middle shows a `picture` or the fingerprint of an `address`. `back` is the text on its back: a title
- * and more lines. Through `ref`, a page can move it (see move() in scene.js) and turn it over.
+ * and more lines. While `isWaiting`, the drawing stays, because the hash or picture is about to come. Through `ref`, a page can move it (see move() in scene.js) and turn it over.
  */
-const Seal = ({ ref, hash = null, isNew = false, picture, address, back = '', label, onSolid, className = '' }) => {
+const Seal = ({ ref, hash = null, isNew = false, picture, address, back = '', label, isWaiting = false, onSolid, className = '' }) => {
   const box = useRef(null);
   const flatGroup = useRef(null);
   const pose = useRef({});
+
   const [scene, setScene] = useState(null);
+  const [shownScene, setShownScene] = useState(null);
   const [drawnPicture, setDrawnPicture] = useState(null);
+  const [badPicture, setBadPicture] = useState(null);
   const isNear = useInView(box, '200px');
   const isStill = useReducedMotion();
-  // Without its picture the real seal would be empty, so the drawing stays until the picture is there.
-  const isSolid = !!scene && (!picture || drawnPicture === picture);
+  const isComplete = !!scene && !isWaiting && (!picture || drawnPicture === picture);
+  const isSolid = !!scene && shownScene === scene && (!picture || badPicture !== picture);
 
   useImperativeHandle(ref, () => ({
     move(values) {
@@ -40,6 +43,7 @@ const Seal = ({ ref, hash = null, isNew = false, picture, address, back = '', la
     },
     turnOver: () => scene?.turnOver(),
   }), [scene]);
+
 
   useEffect(() => {
     if (!isNear) return;
@@ -61,7 +65,8 @@ const Seal = ({ ref, hash = null, isNew = false, picture, address, back = '', la
   }, [scene, back]);
 
   useEffect(() => {
-    if (!scene || !picture) return;
+    if (!scene) return;
+    if (!picture) return scene.clearPicture();
     let isGone = false;
     const show = async () => {
       const loaded = await loadPicture(picture);
@@ -69,9 +74,17 @@ const Seal = ({ ref, hash = null, isNew = false, picture, address, back = '', la
       await scene.setPicture(loaded);
       if (!isGone) setDrawnPicture(picture);
     };
-    show().catch(() => {}); // the drawing stays
+    show().catch(() => { if (!isGone) setBadPicture(picture); }); // back to the drawing, it can show more pictures
     return () => { isGone = true; };
   }, [scene, picture]);
+
+  // The change from the drawing to the real seal. This stands below all effects that build the seal, so it comes last.
+  useEffect(() => {
+    if (!isComplete) return;
+    let isGone = false;
+    scene.show().then(() => { if (!isGone) setShownScene(scene); });
+    return () => { isGone = true; };
+  }, [scene, isComplete]);
 
   useEffect(() => { onSolid?.(isSolid); }, [onSolid, isSolid]);
 
@@ -135,7 +148,7 @@ const Seal = ({ ref, hash = null, isNew = false, picture, address, back = '', la
       aria-hidden={label ? undefined : true}
       className={`select-none ${isSolid ? 'cursor-grab active:cursor-grabbing touch-pan-y' : '[&>canvas]:opacity-0'} ${className}`}
     >
-      <SealFlat hash={hash} picture={picture} address={address} groupRef={flatGroup} className={`absolute inset-0 w-full h-full ${isSolid ? 'opacity-0' : ''}`} />
+      <SealFlat hash={hash} picture={picture} address={address} groupRef={flatGroup} className={`absolute inset-0 w-full h-full ${isSolid ? 'opacity-0 transition-opacity delay-300' : ''}`} />
     </div>
   );
 };

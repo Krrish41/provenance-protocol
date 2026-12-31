@@ -234,7 +234,10 @@ export function createSeal(canvas, size) {
   layers.ring.add(band);
 
   // Picture
-  const enamel = new MeshPhysicalMaterial({ color: '#13282a', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+  // It has a map of one colour from the start. A map that comes later would need a new shader, and the seal would stop for that time.
+  const plain = new CanvasTexture(drawn(2, 2, (context2d) => { context2d.fillStyle = '#13282a'; context2d.fillRect(0, 0, 2, 2); }));
+  plain.colorSpace = SRGBColorSpace;
+  const enamel = new MeshPhysicalMaterial({ map: plain, emissiveMap: plain, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2 });
   const disc = new Mesh(new CircleGeometry(1.005, 128), enamel);
   disc.position.z = 0.02;
   const discBody = new Mesh(new CylinderGeometry(1.004, 1.004, 0.035, 128, 1, true).rotateX(Math.PI / 2), metal);
@@ -369,13 +372,17 @@ export function createSeal(canvas, size) {
   const wake = () => { if (!frame && isRunning) { lastTime = performance.now(); frame = requestAnimationFrame(step); } };
   let isRunning = false;
 
-  /** Reading one pixel back waits until the picture is finished. The first one does not count, because it builds the shaders. */
+  /** Reading one pixel back waits until the picture is finished. */
+  function drawFully(time) {
+    apply(time);
+    context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, new Uint8Array(4));
+  }
+
+  /** The first picture does not count, because it builds the shaders. */
   function drawingTime() {
-    const pixel = new Uint8Array(4);
     const times = Array.from({ length: 4 }, () => {
       const start = performance.now();
-      apply(0);
-      context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel);
+      drawFully(0);
       return performance.now() - start;
     });
     return Math.min(...times.slice(1));
@@ -399,6 +406,12 @@ export function createSeal(canvas, size) {
     /** Where the seal is to be: { x, y } from the pointer, { turn, tilt, apart, scale, left, up } from the page. */
     move(values) { Object.assign(goal, values); wake(); },
     jump(values) { Object.assign(goal, values); Object.assign(now, values); wake(); },
+    /** Draws it in its place, without the way there. Resolves when the canvas shows that picture. */
+    show() {
+      Object.assign(now, goal);
+      drawFully(performance.now());
+      return new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    },
     hold() { isHeld = true; speed = 0; },
     drag(by, milliseconds) { goal.spin += by; speed = by / Math.max(8, milliseconds); wake(); },
     letGo() { isHeld = false; wake(); },
@@ -408,10 +421,12 @@ export function createSeal(canvas, size) {
       texture.colorSpace = SRGBColorSpace;
       texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
       texture.needsUpdate = true;
-      enamel.map?.dispose();
-      Object.assign(enamel, { map: texture, emissiveMap: texture, emissiveIntensity: 0.55, needsUpdate: true });
-      enamel.color.set('#ffffff');
-      enamel.emissive.set('#ffffff');
+      made.clearPicture();
+      Object.assign(enamel, { map: texture, emissiveMap: texture, emissiveIntensity: 0.55 });
+    },
+    clearPicture() {
+      if (enamel.map !== plain) enamel.map.dispose();
+      Object.assign(enamel, { map: plain, emissiveMap: plain, emissiveIntensity: 0 });
       wake();
     },
     setRelief(address) {

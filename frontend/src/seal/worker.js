@@ -22,7 +22,9 @@ async function start({ canvas, ...size }) {
 
 self.onmessage = ({ data: [action, ...values] }) => {
   if (action === 'start') start(...values).catch(() => postMessage('failed'));
-  else seal?.[action](...values);
-  // The picture is on the seal now, so the drawing on the page can go.
-  if (action === 'setPicture') postMessage('picture');
+  else {
+    const result = seal?.[action](...values);
+    if (action === 'setPicture') postMessage('picture');
+    if (action === 'show') result?.then(() => postMessage('shown'));
+  }
 };

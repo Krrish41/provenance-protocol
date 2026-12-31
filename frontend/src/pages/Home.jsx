@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatEther } from 'viem';
 import HistoryLine from '../components/ui/HistoryLine';
@@ -43,11 +43,24 @@ function startPose(pose, isWide, width, height, title, textTop) {
   return { ...pose, scale, up: 1 - (2 * middle) / height };
 }
 
+/** Keeps the seal beside the text on a phone held sideways, and above it on a tall screen. */
+function clearPose(pose, isWide, width, height, textTop) {
+  if (isWide) return width < 1024 ? { ...pose, left: 0.72, scale: Math.min(pose.scale, 0.86), apart: pose.apart * 0.5 } : pose;
+  const full = Math.min(width, height) * 0.9;
+  const isCut = pose.left > 0.5; // it leaves the screen on the right, and may do so at the top
+  const scale = isCut ? pose.scale : Math.min(pose.scale, (textTop - 72) / full); // 72 px: the menu bar
+  const middle = Math.min(((1 - pose.up) / 2) * height, textTop - (full * scale) / 2);
+  return { ...pose, scale, up: 1 - (2 * middle) / height };
+}
+
 /** The position for a place between two parts. Around the middle of each part the seal stands still. */
-function poseAt(place, width, height, title, textTop) {
+function poseAt(place, width, height, title, [introTop, ...textTops]) {
   const isWide = width > height;
   const [first, ...others] = isWide ? WIDE : TALL;
-  const poses = [startPose(first, isWide, width, height, title, textTop), ...others];
+  const poses = [
+    startPose(first, isWide, width, height, title, introTop),
+    ...others.map((pose, index) => clearPose(pose, isWide, width, height, textTops[index])),
+  ];
   const from = Math.min(poses.length - 1, Math.floor(place));
   const [a, b] = [poses[from], poses[Math.min(poses.length - 1, from + 1)]];
   const share = smooth(clamp((place - from - 0.18) / 0.64));
@@ -84,7 +97,8 @@ const Opening = () => {
   const seal = useRef(null);
   const isStill = useReducedMotion();
 
-  useEffect(() => {
+  // Before the first picture of the page, or the seal would stand in the middle for a moment.
+  useLayoutEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -92,13 +106,20 @@ const Opening = () => {
       const height = window.innerHeight;
       const place = Math.min(PARTS.length, Math.max(0, -top / height));
       if (-top > (PARTS.length + 1.2) * height) return;
-      seal.current.move(poseAt(isStill ? Math.round(place) : place, document.documentElement.clientWidth, height, title.current, intro.current.getBoundingClientRect().top - top));
+      const textTops = [height * 0.93 - intro.current.offsetHeight, ...parts.current.map((element) => height * 0.91 - element.offsetHeight)];
+      seal.current.move(poseAt(isStill ? Math.round(place) : place, document.documentElement.clientWidth, height, title.current, textTops));
       title.current.style.opacity = clamp(1.25 - place * 2.2);
-      const speed = window.innerWidth > height ? 3.4 : 7; // on a tall screen the seal is right above it
-      intro.current.style.opacity = clamp(1.4 - place * speed);
-      intro.current.toggleAttribute('data-gone', place * speed > 1.4);
-      if (!isStill) title.current.style.transform = `translateY(${-place * 18}vh)`;
-      parts.current.forEach((element, index) => { element.style.opacity = clamp(2.1 - Math.abs(place - index - 1) * 2.8); });
+      const isWide = window.innerWidth > height;
+      const fade = (element, opacity) => {
+        element.style.opacity = clamp(opacity);
+        element.toggleAttribute('data-gone', opacity <= 0);
+      };
+      fade(intro.current, 1.4 - place * (isWide ? 3.4 : 7)); // on a tall screen the seal is right above it
+      title.current.style.transform = isStill ? '' : `translateY(${-place * 18}vh)`;
+      parts.current.forEach((element, index) => {
+        const distance = Math.abs(place - index - 1);
+        fade(element, isWide ? 2.1 - distance * 2.8 : 2.2 - distance * 5.5);
+      });
     };
     const ask = () => { frame ||= requestAnimationFrame(update); };
     update();
@@ -127,9 +148,10 @@ const Opening = () => {
         />
       </div>
 
-      <div className="relative -mt-[100lvh] pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
-        <div className="page h-svh flex flex-col justify-end pb-[7svh]">
-          <div ref={intro} className="max-w-md focus-within:!opacity-100 data-gone:[&_a]:!pointer-events-none">
+      {/* On a tall screen the seal stands above the text. There a text keeps its place while it comes and goes, instead of passing over the seal. */}
+      <div className="relative -mt-[100lvh] pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_[data-gone]_:is(a,button)]:!pointer-events-none">
+        <div className="page h-svh flex flex-col justify-end landscape:pb-[7svh] portrait:h-[calc(100svh+50lvh)] portrait:-mb-[50lvh]">
+          <div ref={intro} className="max-w-md focus-within:!opacity-100 portrait:sticky portrait:bottom-[7svh]">
             <p className="text-lg text-white">
               Mint an image as an NFT, sell it at a fixed price and buy from others on SCAI Mainnet.
             </p>
@@ -140,8 +162,11 @@ const Opening = () => {
           </div>
         </div>
         {PARTS.map((part, index) => (
-          <div key={part.title} className="page h-lvh flex flex-col justify-end landscape:justify-center pb-[9svh] landscape:pb-0">
-            <div ref={(element) => { parts.current[index] = element; }} className="max-w-[34rem] focus-within:!opacity-100">
+          <div
+            key={part.title}
+            className={`page h-lvh flex flex-col landscape:justify-center portrait:justify-end ${index < PARTS.length - 1 ? 'portrait:h-[150lvh] portrait:-mb-[50lvh]' : 'portrait:pb-[9svh]'}`}
+          >
+            <div ref={(element) => { parts.current[index] = element; }} className="max-w-[34rem] focus-within:!opacity-100 portrait:sticky portrait:bottom-[9svh]">
               <h2 className="display text-white">{part.title}</h2>
               <p className="mt-4 text-lg max-w-[30rem]">{part.text}</p>
               {part.extra && <div className="mt-4">{part.extra}</div>}
@@ -183,6 +208,7 @@ const Price = () => {
   const listingFee = useListingFee();
   const price = parsePrice(input);
   const amount = price ? formatEther(price) : null;
+  const line = amount?.length > 9 ? 'wrap-anywhere' : 'whitespace-nowrap';
 
   return (
     <section className="page py-24 md:py-36">
@@ -200,16 +226,16 @@ const Price = () => {
             type="text"
             inputMode="decimal"
             autoComplete="off"
-            maxLength={9}
+            maxLength={20}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className="field !text-3xl font-extrabold tabular-nums md:max-w-64 !py-2"
+            className="field !text-3xl font-extrabold tabular-nums md:max-w-80 !py-2"
           />
         </div>
       </div>
       <p aria-live="polite" className="sum mt-14 md:mt-20 text-white break-words">
         {amount
-          ? <>The buyer pays <span className="whitespace-nowrap">{amount} SCAI.</span>{' '}<br />You get <span className="whitespace-nowrap">{amount} SCAI.</span></>
+          ? <>The buyer pays <span className={line}>{amount} SCAI.</span>{' '}<br />You get <span className={line}>{amount} SCAI.</span></>
           : 'A price is a number above 0.'}
       </p>
     </section>

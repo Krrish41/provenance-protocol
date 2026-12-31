@@ -108,9 +108,36 @@ test('the start page says what a seller gets', async ({ page, market }) => {
   await price.fill('12.5');
   await expect(page.getByText('The buyer pays 12.5 SCAI. You get 12.5 SCAI.')).toBeVisible();
   await expect(page.getByText('Listing costs a fixed fee of 0.025 SCAI')).toBeVisible();
+  await price.fill('0.000000001');
+  await expect(page.getByText('You get 0.000000001 SCAI.')).toBeVisible();
   await price.fill('x');
   await expect(page.getByText('A price is a number above 0.')).toBeVisible();
 });
+
+test('the texts of the start page never pass over the seal on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const sealBox = () => page.locator('main svg > g').first().boundingBox();
+  const title = page.getByRole('heading', { name: 'The picture lies under glass' });
+  const [{ y: sealTop, height: sealHeight }, headline] = [await sealBox(), await page.getByRole('heading', { level: 1 }).boundingBox()];
+  expect(sealTop).toBeGreaterThan(headline.y + headline.height * 0.8);
+  expect(sealTop + sealHeight).toBeLessThan((await page.getByText('Mint an image as an NFT, sell it').boundingBox()).y + 1);
+
+  let restingPlace;
+  for (const place of [2, 1.8, 2.2, 2.38]) {
+    await page.evaluate((y) => window.scrollTo(0, y), place * 844);
+    await expect.poll(async () => {
+      const seal = await sealBox();
+      return (await title.boundingBox()).y - seal.y - seal.height;
+    }, { message: `at ${place}` }).toBeGreaterThan(0);
+    const { y } = await title.boundingBox();
+    restingPlace ??= y;
+    expect(Math.abs(y - restingPlace), `at ${place}`).toBeLessThan(2);
+  }
+  await page.evaluate(() => window.scrollTo(0, 2.45 * 844));
+  await expect(title.locator('..')).toHaveCSS('opacity', '0');
+});
+
 test('a network failure is shown as a failure, not as an empty market', async ({ page, market, ipfs }) => {
   await market.mint(market.seller, ipfs.addNft('Back again'));
   await page.route(`${RPC}/**`, (route) => route.abort());

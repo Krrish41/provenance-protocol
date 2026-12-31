@@ -12,10 +12,10 @@ export function startSeal(box, { onReady, onFail }) {
     onFail();
     return () => {};
   }
-  const canvas = Object.assign(document.createElement('canvas'), { className: 'absolute inset-0 w-full h-full' });
+  const canvas = Object.assign(document.createElement('canvas'), { className: 'absolute inset-0 w-full h-full transition-opacity duration-300' });
   box.append(canvas);
   const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-  let pictureIsDrawn = null;
+  const waiting = { picture: [], shown: [] }; // the worker answers in the order of the questions
 
   const stop = () => {
     worker.onmessage = null;
@@ -33,17 +33,22 @@ export function startSeal(box, { onReady, onFail }) {
   worker.onerror = fail;
   worker.onmessage = ({ data }) => {
     if (data === 'failed') fail();
-    if (data === 'picture') pictureIsDrawn?.();
+    waiting[data]?.shift()?.();
     if (data === 'ready') {
       onReady({
-        ...Object.fromEntries(['run', 'setStill', 'move', 'jump', 'hold', 'drag', 'letGo', 'turnOver', 'setRelief', 'setHash', 'setBack']
+        ...Object.fromEntries(['run', 'setStill', 'move', 'jump', 'hold', 'drag', 'letGo', 'turnOver', 'clearPicture', 'setRelief', 'setHash', 'setBack']
           .map((action) => [action, (...values) => send(action, ...values)])),
         resize: () => send('resize', sizeOf(box)),
+        /** Puts the seal in its place at once. Resolves when a finished picture of it is on the canvas. */
+        show: () => new Promise((resolve) => {
+          waiting.shown.push(resolve);
+          send('show');
+        }),
         /** Resolves when the picture is on the seal. */
         async setPicture(picture) {
           const bitmap = await createImageBitmap(picture);
           await new Promise((resolve) => {
-            pictureIsDrawn = resolve;
+            waiting.picture.push(resolve);
             worker.postMessage(['setPicture', bitmap], [bitmap]);
           });
         },
