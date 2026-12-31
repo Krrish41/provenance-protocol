@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marketplace owner page</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/page.css">
+</head>
+<body>
+  <h1>Marketplace owner page</h1>
+  <p>This page runs only on this computer. Every button asks your wallet first.</p>
+  <button id="connect">Connect wallet</button>
+  <p>Wallet: <span id="wallet">not connected</span></p>
+
+  <div id="steps" hidden>
+    <section id="deploy-section">
+      <h2>Deploy the marketplace contract</h2>
+      <p id="deploy-text"></p>
+      <button id="deploy">Deploy contract</button>
+    </section>
+
+    <div id="manage" hidden>
+      <p id="not-owner" class="bad" hidden></p>
+      <section>
+        <h2>Collected listing fees</h2>
+        <p>Ready to withdraw: <code id="fees"></code></p>
+        <button id="withdraw">Withdraw to my wallet</button>
+      </section>
+      <section>
+        <h2>Listing fee</h2>
+        <p>Sellers pay <code id="fee"></code> per listing. A change applies to new listings only.</p>
+        <label>New fee in SCAI, 0 is allowed <input id="new-fee" inputmode="decimal" autocomplete="off"></label>
+        <button id="change-fee">Change listing fee</button>
+      </section>
+      <section>
+        <h2>Ownership</h2>
+        <p>Owner: <code id="owner"></code></p>
+        <p id="pending-text" hidden>Waiting for <code id="pending"></code> to accept. Until then nothing changes.</p>
+        <label id="new-owner-label">Hand over to this wallet address <input id="new-owner" autocomplete="off" spellcheck="false"></label>
+        <button id="transfer">Offer ownership</button>
+        <button id="cancel-transfer">Take the offer back</button>
+        <button id="accept">Accept ownership</button>
+      </section>
+    </div>
+  </div>
+  <p id="message" role="status"></p>
+
+  <script type="module">
+    import { Contract, ContractFactory, ZeroAddress, getCreateAddress, isAddress, parseEther } from "/ethers.js";
+    import { $, ASKING, pause, same, say, scai, start, transact, watch, whileLocked } from "/page.js";
+
+    const { abi, bytecode } = await (await fetch("/contract.json")).json();
+    const SENT = "sent-deployment"; // survives a reload while the network is slow
+    const readSent = () => JSON.parse(localStorage.getItem(SENT) ?? "null");
+
+    /** Points the website to the contract. The public node can be a few seconds behind the wallet's node. */
+    const save = async (address) => {
+      for (let attempt = 1; ; attempt++) {
+        const response = await fetch("/deployment", { method: "POST", body: JSON.stringify({ address }) });
+        if (response.ok) return;
+        if (attempt === 10) throw new Error(`The contract is deployed at ${address}, but the address was not saved: ${await response.text()}`);
+        await pause(2000);
+      }
+    };
+
+    /** Deploys the contract. If a deployment was already sent, it goes on with that one, so there is never a second one by accident. */
+    const deploy = (signer) => whileLocked(async () => {
+      if (!readSent()) {
+        say(ASKING);
+        const contract = await new ContractFactory(abi, bytecode, signer).deploy();
+        const { from, nonce, hash } = contract.deploymentTransaction();
+        localStorage.setItem(SENT, JSON.stringify({ from, nonce, hash }));
+      }
+      say("The deployment was sent. Waiting for the network...");
+      const { from, nonce, hash } = readSent();
+      const address = getCreateAddress({ from, nonce }); // stays the same after "Speed up" in the wallet
+      const { provider } = signer;
+      const isThere = await watch({ provider, from, nonce }, async () => {
+        await provider.getTransactionReceipt(hash); // MetaMask looks for new blocks only every 20 seconds, or at once when it sees a new receipt.
+        return (await provider.getCode(address)) !== "0x";
+      });
+      if (isThere) await save(address);
+      localStorage.removeItem(SENT);
+      return isThere ? ["Done.", "good"] : ["The deployment has failed or was cancelled. You can deploy again.", "bad"];
+    }, () => show(signer));
+
+    async function show(signer) {
+      const { address } = await (await fetch("/deployment.json")).json();
+      const refresh = () => show(signer);
+
+      $("deploy").onclick = () => deploy(signer);
+      $("deploy-text").textContent = readSent()
+        ? "A deployment was already sent. The button looks for it and does not send another one."
+        : "The connected wallet becomes the owner. The website is pointed to the new contract by itself.";
+      if (!address) return;
+      $("deploy").hidden = true;
+      $("deploy-section").className = "done";
+      $("deploy-text").innerHTML = "The marketplace is at <code></code>. The website uses this address.";
+      $("deploy-text").querySelector("code").textContent = address;
+
+      const market = new Contract(address, abi, signer);
+      const [fees, fee, owner, waiting] = await Promise.all([market.collectedFees(), market.listingPrice(), market.owner(), market.pendingOwner()]);
+      const isOwner = same(owner, signer.address);
+      const hasPending = waiting !== ZeroAddress;
+      $("fees").textContent = scai(fees);
+      $("fee").textContent = scai(fee);
+      $("owner").textContent = owner;
+      $("pending").textContent = waiting;
+      $("pending-text").hidden = !hasPending;
+      $("not-owner").hidden = isOwner;
+      $("not-owner").textContent = `This wallet is not the owner. Switch to ${owner} to change anything.`;
+      $("withdraw").disabled = !isOwner || fees === 0n;
+      $("change-fee").disabled = $("transfer").disabled = !isOwner;
+      $("cancel-transfer").hidden = !isOwner || !hasPending;
+      $("accept").hidden = !same(waiting, signer.address);
+      $("accept").disabled = $("cancel-transfer").disabled = false;
+      $("manage").hidden = false;
+
+      $("withdraw").onclick = () => transact(() => market.withdrawFees(), null, refresh);
+      $("change-fee").onclick = () => {
+        const text = $("new-fee").value.trim();
+        if (!/^(\d+\.?\d*|\.\d+)$/.test(text) || (text.split(".")[1] ?? "").length > 18) return say("Enter a fee such as 0.025.", "bad");
+        const newFee = parseEther(text);
+        if (newFee > parseEther("1") && !confirm(`${text} SCAI per listing is a lot. Really use it?`)) return;
+        transact(() => market.updateListingPrice(newFee), () => { $("new-fee").value = ""; }, refresh);
+      };
+      $("transfer").onclick = () => {
+        const to = $("new-owner").value.trim();
+        if (!isAddress(to) || to === ZeroAddress || same(to, address)) return say("Enter the address of the new owner's wallet.", "bad");
+        transact(() => market.transferOwnership(to), () => { $("new-owner").value = ""; }, refresh);
+      };
+      $("cancel-transfer").onclick = () => transact(() => market.transferOwnership(ZeroAddress), null, refresh);
+      $("accept").onclick = () => transact(() => market.acceptOwnership(), null, refresh);
+    }
+
+    start(show, (signer) => { if (readSent()) deploy(signer); });
+  </script>
+</body>
+</html>

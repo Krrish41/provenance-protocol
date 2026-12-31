@@ -1,0 +1,16 @@
+body { max-width: 44rem; margin: 2rem auto; padding: 0 1rem; background: #0b0c10; color: #c5c6c7; font: 16px/1.6 system-ui, sans-serif; }
+h1, h2 { color: #fff; line-height: 1.2; }
+h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+p { margin: .5rem 0; }
+code, #wallet { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; color: #66fcf1; }
+section { border: 1px solid #45a29e66; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
+section.done { border-color: #2ecc71; }
+section.done h2::after { content: " ✓"; color: #2ecc71; }
+button { background: #66fcf1; color: #0b0c10; border: 0; border-radius: 6px; padding: .6rem 1.1rem; font: inherit; font-weight: 600; cursor: pointer; margin: .4rem .4rem .4rem 0; }
+button:disabled { background: #2b2f36; color: #7c838c; cursor: not-allowed; }
+input { background: #14161c; color: #fff; border: 1px solid #45a29e; border-radius: 6px; padding: .55rem .7rem; font: inherit; width: 100%; box-sizing: border-box; }
+#message { position: sticky; bottom: 0; background: #14161c; border-radius: 8px; padding: .8rem 1rem; overflow-wrap: anywhere; }
+#message:empty { display: none; }
+.bad { color: #ff8080; }
+.good { color: #2ecc71; }
+[hidden] { display: none !important; }
