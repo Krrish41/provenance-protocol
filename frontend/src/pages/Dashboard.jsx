@@ -13,7 +13,7 @@ const Section = ({ icon, title, subtitle, list, isListed, empty, onSelect }) => 
     <div className="flex items-center gap-4 mb-10">
       {icon}
       <div>
-        <h2 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-tight">{title}</h2>
+        <h2 className="text-xl md:text-2xl font-bold text-white uppercase tracking-tight">{title}</h2>
         <p className="text-gray-400 text-base">{subtitle}</p>
       </div>
       <div className={`h-[1px] flex-grow bg-gradient-to-r ${isListed ? 'from-emerald-500/30' : 'from-[#45A29E]/30'} to-transparent ml-4 hidden md:block`} />
@@ -22,7 +22,7 @@ const Section = ({ icon, title, subtitle, list, isListed, empty, onSelect }) => 
     <NFTList
       list={list}
       empty={(
-        <div className="py-20 px-4 border-2 border-dashed border-[#45A29E]/10 rounded-3xl text-center bg-black/20 flex flex-col items-center justify-center gap-4">
+        <div className="py-20 px-4 border-2 border-dashed border-[#45A29E]/10 rounded-xl text-center bg-black/20 flex flex-col items-center justify-center gap-4">
           {empty}
         </div>
       )}
@@ -41,22 +41,22 @@ const ConnectedDashboard = ({ address }) => {
   const select = ({ tokenId }) => setSelectedId(tokenId);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="py-8 px-4 md:px-0">
       {/* Header */}
       <div className="animate-rise flex flex-col md:flex-row justify-between items-start md:items-center mb-16 gap-6">
         <div>
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-2 flex flex-wrap items-center gap-x-4 uppercase tracking-tighter">
-            PROVENANCE <span className="text-[#66FCF1]">DASHBOARD</span>
+          <h1 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-wide mb-2">
+            Dashboard
           </h1>
-          <p className="text-[#45A29E] font-mono text-base tracking-wide">
+          <p className="text-gray-400 font-mono text-base tracking-wide">
             CONNECTED AS: {address.slice(0, 6)}...{address.slice(-4)}
           </p>
         </div>
 
-        <div className="bg-[#1e2024] px-6 py-3 rounded-2xl border border-[#45A29E]/30 backdrop-blur-sm">
+        <div className="bg-[#1e2024] px-6 py-3 rounded-xl border border-[#45A29E]/30 backdrop-blur-sm">
           <p className="text-gray-400 text-sm uppercase font-bold tracking-wider mb-1">Total Assets</p>
-          <p className="text-2xl font-bold text-[#66FCF1] font-mono">
-            {count ?? '–'} <span className="text-base text-[#45A29E]">{count === 1 ? 'Item' : 'Items'}</span>
+          <p className="text-xl font-bold text-white font-mono">
+            {count ?? '–'} <span className="text-base text-gray-400">{count === 1 ? 'Item' : 'Items'}</span>
           </p>
         </div>
       </div>
@@ -101,9 +101,9 @@ const ConnectedDashboard = ({ address }) => {
               <p className="text-[#C5C6C7] font-medium">Your collection is currently empty.</p>
               <Link
                 to="/explore"
-                className="inline-block text-[#66FCF1] border border-[#66FCF1] px-8 py-3 rounded-lg hover:bg-[#66FCF1]/10 transition-all text-sm uppercase font-bold tracking-wider"
+                className="text-[#66FCF1] border border-[#66FCF1] px-8 py-3 rounded-lg hover:bg-[#66FCF1]/10 transition-all text-sm uppercase font-bold tracking-wider"
               >
-                Explore Marketplace
+                Explore Market
               </Link>
             </>
           )}

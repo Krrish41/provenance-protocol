@@ -120,28 +120,31 @@ const Mint = () => {
   const buttonText = step?.button ?? (chainId === SCAI_CHAIN_ID ? 'MINT & LIST ASSET' : 'Switch to SCAI & Mint');
 
   return (
-    <div className="py-8 max-w-2xl mx-auto px-4">
-      <h1 className="text-3xl md:text-5xl font-bold text-white uppercase tracking-wide mb-10 border-b border-[#45A29E]/30 pb-4">
+    <div className={`py-8 mx-auto px-4 ${isMinted ? 'max-w-[800px]' : 'max-w-2xl'}`}>
+      <h1 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-wide mb-10 border-b border-[#45A29E]/30 pb-4">
         {isMinted ? 'Asset Minted' : 'Mint New Asset'}
       </h1>
 
       {isMinted ? (
-        <div className="animate-rise bg-[#1e2024]/80 border border-emerald-500/30 rounded-2xl p-5 sm:p-8 backdrop-blur-md text-center space-y-8">
+        <div className="animate-rise bg-[#1e2024]/80 border border-emerald-500/30 rounded-xl p-5 sm:p-8 backdrop-blur-md text-center space-y-8">
           <div className="w-20 h-20 mx-auto bg-emerald-500/10 rounded-full flex items-center justify-center border border-emerald-500/30 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
             <CheckCircle2 className="w-10 h-10 text-emerald-400" />
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-white uppercase">Your NFT Is for Sale</h2>
+            <h2 className="text-xl font-bold text-white uppercase">Your NFT Is for Sale</h2>
             <p className="text-gray-400">It is minted and listed on SCAI Mainnet.</p>
           </div>
 
-          <div className="bg-black/40 rounded-xl p-4 sm:p-5 border border-emerald-500/30 text-left">
+          <div className="bg-black/40 rounded-lg p-4 sm:p-5 border border-emerald-500/30 text-left">
             <h3 className="text-[#C5C6C7] text-sm font-bold uppercase tracking-wider mb-2">Transaction Hash</h3>
-            <code className="block text-white text-lg leading-relaxed break-all">{txHash}</code>
+            <code title={txHash} className="block text-white text-lg">
+              <span className="hidden lg:inline">{txHash}</span>
+              <span className="lg:hidden">{txHash.slice(0, 10)}...{txHash.slice(-8)}</span>
+            </code>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 -ml-2 text-base font-semibold">
               <CopyButton value={txHash} what="Transaction hash">Copy</CopyButton>
-              <a href={explorerLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 min-h-10 px-2 rounded-lg text-[#66FCF1] hover:bg-[#66FCF1]/10 transition-colors">
+              <a href={explorerLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 min-h-11 px-2 rounded-lg text-[#66FCF1] hover:bg-[#66FCF1]/10 transition-colors">
                 <ExternalLink size={18} className="shrink-0" /> View on Explorer
               </a>
             </div>
@@ -230,7 +233,7 @@ const Mint = () => {
           <div className="space-y-4">
             {listingFee !== undefined && (
               <p className="text-base text-[#C5C6C7]">
-                Listing fee: <span className="text-[#66FCF1] font-bold">{formatEther(listingFee)} SCAI</span> plus the network fee. The price goes to you in full when the asset is sold.
+                Listing fee: <span className="text-white font-bold">{formatEther(listingFee)} SCAI</span> plus the network fee. The price goes to you in full when the asset is sold.
               </p>
             )}
             <button
@@ -260,12 +263,12 @@ const Mint = () => {
                 </div>
               )}
               {step === STEPS.CONFIRMING && (
-                <div className="p-4 bg-[#66FCF1]/10 border border-[#66FCF1]/20 rounded-xl text-[#66FCF1] text-base space-y-2">
+                <div className="p-4 bg-[#66FCF1]/10 border border-[#66FCF1]/20 rounded-xl text-[#66FCF1] text-base ">
                   <div className="flex items-center gap-3">
                     <Loader2 size={20} className="animate-spin shrink-0" />
                     <span className="font-bold">Waiting for the network to confirm.</span>
                   </div>
-                  <a href={explorerLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 underline underline-offset-4 pl-8">
+                  <a href={explorerLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 min-h-11 underline underline-offset-4 pl-8">
                     View on Explorer <ExternalLink size={16} className="shrink-0" />
                   </a>
                 </div>

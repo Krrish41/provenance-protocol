@@ -30,9 +30,9 @@ const Explore = () => {
   return (
     <div className="animate-rise py-8 px-4 md:px-0">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-10 border-b border-[#45A29E]/30 pb-6">
-        <h1 className="text-3xl md:text-5xl font-bold text-white uppercase tracking-wide">Explore Market</h1>
+        <h1 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-wide">Explore Market</h1>
         {count > 0 && (
-          <span className="text-[#45A29E] font-mono text-base">
+          <span className="text-gray-400 font-mono text-base">
             {count} {count === 1 ? 'Asset' : 'Assets'} Found
           </span>
         )}
@@ -42,7 +42,7 @@ const Explore = () => {
         list={market}
         empty={(
           <div className="text-center py-20 text-[#C5C6C7] bg-[#1e2024]/30 rounded-xl border border-[#45A29E]/10">
-            <p className="text-xl">No items in marketplace</p>
+            <p className="text-lg">No items in marketplace</p>
           </div>
         )}
         renderCard={(nft) => (

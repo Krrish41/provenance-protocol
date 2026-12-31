@@ -111,27 +111,27 @@ const WalletDialog = ({ onClose }) => {
       <div
         {...dialog}
         aria-label="Connect wallet"
-        className="animate-pop relative bg-[#0B0C10] border border-[#45A29E] rounded-lg w-full max-w-2xl flex flex-col md:flex-row min-h-[460px] max-h-[85vh] overflow-y-auto shadow-[0_0_50px_rgba(0,0,0,0.5)] outline-none"
+        className="animate-pop relative bg-[#0B0C10] border border-[#45A29E] rounded-xl w-full max-w-2xl flex flex-col md:flex-row min-h-[460px] max-h-[85vh] overflow-y-auto shadow-[0_0_50px_rgba(0,0,0,0.5)] outline-none"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-4 right-4 text-[#45A29E] hover:text-[#66FCF1] transition-colors z-20"
+          className="absolute top-2 right-2 flex items-center justify-center w-11 h-11 rounded-lg text-[#45A29E] hover:text-[#66FCF1] transition-colors z-20"
         >
           <X size={24} />
         </button>
 
         {/* Left Pane - Provider List */}
         <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-r border-[#45A29E]/30 p-6 flex flex-col gap-4">
-          <h3 className="text-[#66FCF1] font-mono text-sm uppercase tracking-wider mb-4">Select Wallet</h3>
+          <h3 className="text-white font-mono text-sm uppercase tracking-wider mb-4">Select Wallet</h3>
           <div className="flex flex-col gap-2">
             {listWallets(connectors).map((wallet) => (
               <button
                 key={wallet.connector.uid}
                 type="button"
                 onClick={() => handleSelect(wallet)}
-                className={`flex items-center gap-3 p-3 rounded border transition-all duration-200 text-left ${
+                className={`flex items-center gap-3 p-3 rounded-lg border transition-all duration-200 text-left ${
                   selected?.name === wallet.name
                     ? 'bg-[#66FCF1]/10 border-[#66FCF1] text-[#66FCF1]'
                     : 'bg-[#1e2024]/50 border-transparent text-[#C5C6C7] hover:border-[#45A29E] hover:bg-[#1e2024]'
@@ -153,7 +153,7 @@ const WalletDialog = ({ onClose }) => {
               <div className="w-16 h-16 rounded-full border-2 border-dashed border-[#45A29E]/30 flex items-center justify-center text-[#45A29E]">
                 <Wallet size={32} />
               </div>
-              <p className="text-[#45A29E] font-mono text-base max-w-[260px] leading-relaxed">
+              <p className="text-gray-400 font-mono text-base max-w-[260px] leading-relaxed">
                 {isMobile ? 'Tap a wallet to start.' : 'Choose a wallet from the list to connect.'}
               </p>
             </ViewBox>
@@ -161,18 +161,18 @@ const WalletDialog = ({ onClose }) => {
 
           {view === VIEWS.OPEN_APP && (
             <ViewBox key={view}>
-              <div className="w-20 h-20 bg-[#66FCF1]/10 rounded-2xl flex items-center justify-center text-[#66FCF1] border border-[#66FCF1]/30">
+              <div className="w-20 h-20 bg-[#66FCF1]/10 rounded-xl flex items-center justify-center text-[#66FCF1] border border-[#66FCF1]/30">
                 <Wallet size={40} />
               </div>
               <div className="space-y-2">
-                <h2 className="text-[#C5C6C7] text-2xl font-bold">Connect Mobile App</h2>
-                <p className="text-[#45A29E] text-sm font-mono uppercase tracking-wider">{selected.name} Selected</p>
+                <h2 className="text-[#C5C6C7] text-xl font-bold">Connect Mobile App</h2>
+                <p className="text-gray-400 text-sm font-mono uppercase tracking-wider">{selected.name} Selected</p>
               </div>
               <div className="flex flex-col gap-3 w-full max-w-[280px]">
                 {/* Opens this page inside the wallet app's own browser */}
                 <a
                   href={links.open + window.location.host + window.location.pathname}
-                  className="w-full bg-[#66FCF1] text-[#0B0C10] py-2.5 px-4 rounded text-sm font-semibold tracking-wide uppercase text-center shadow-[0_0_20px_rgba(102,252,241,0.2)] transition-all active:scale-95"
+                  className="w-full bg-[#66FCF1] text-[#0B0C10] py-3 px-4 rounded-lg text-sm font-bold tracking-wide uppercase text-center shadow-[0_0_20px_rgba(102,252,241,0.2)] transition-all active:scale-95"
                 >
                   Open {selected.name} App
                 </a>
@@ -180,7 +180,7 @@ const WalletDialog = ({ onClose }) => {
                   href={links.download}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full border border-[#45A29E]/50 text-[#45A29E] py-2.5 px-4 rounded text-sm font-semibold tracking-wide uppercase hover:text-[#66FCF1] hover:border-[#66FCF1] transition-all"
+                  className="w-full border border-[#45A29E]/50 text-[#45A29E] py-3 px-4 rounded-lg text-sm font-bold tracking-wide uppercase hover:text-[#66FCF1] hover:border-[#66FCF1] transition-all"
                 >
                   Get {selected.name}
                 </a>
@@ -190,11 +190,11 @@ const WalletDialog = ({ onClose }) => {
 
           {view === VIEWS.SOCIAL_BROWSER && (
             <ViewBox key={view}>
-              <div className="w-20 h-20 bg-orange-500/10 rounded-2xl flex items-center justify-center text-orange-500 border border-orange-500/30">
+              <div className="w-20 h-20 bg-orange-500/10 rounded-xl flex items-center justify-center text-orange-500 border border-orange-500/30">
                 <Globe size={40} />
               </div>
               <div className="space-y-2">
-                <h2 className="text-orange-500 text-xl font-bold uppercase tracking-tight">In-App Browser Detected</h2>
+                <h2 className="text-orange-500 text-lg font-bold uppercase tracking-tight">In-App Browser Detected</h2>
                 <p className="text-[#C5C6C7] text-sm max-w-[280px]">
                   Social browsers block secure wallet links. Please tap the <span className="font-bold text-white">(•••)</span> menu and select <span className="font-bold text-white">"Open in System Browser"</span> to continue.
                 </p>
@@ -204,12 +204,12 @@ const WalletDialog = ({ onClose }) => {
 
           {view === VIEWS.INSTALL && (
             <ViewBox key={view}>
-              <div className="w-20 h-20 bg-[#66FCF1]/10 rounded-2xl flex items-center justify-center text-[#66FCF1] border border-[#66FCF1]/30">
+              <div className="w-20 h-20 bg-[#66FCF1]/10 rounded-xl flex items-center justify-center text-[#66FCF1] border border-[#66FCF1]/30">
                 <Download size={40} />
               </div>
               <div className="space-y-2">
-                <h2 className="text-[#C5C6C7] text-2xl font-bold tracking-tight">{selected.name} Not Detected</h2>
-                <p className="text-[#45A29E] text-sm max-w-[280px] mx-auto">
+                <h2 className="text-[#C5C6C7] text-xl font-bold tracking-tight">{selected.name} Not Detected</h2>
+                <p className="text-gray-400 text-sm max-w-[280px] mx-auto">
                   You must install the browser extension to interact with the SCAI Mainnet.
                 </p>
               </div>
@@ -221,7 +221,7 @@ const WalletDialog = ({ onClose }) => {
                 <button
                   type="button"
                   onClick={() => window.location.reload()}
-                  className="text-[#45A29E] text-sm font-mono hover:text-[#66FCF1] transition-colors underline underline-offset-4"
+                  className="min-h-11 text-[#66FCF1] text-sm font-mono hover:text-[#66FCF1] transition-colors underline underline-offset-4"
                 >
                   I installed it - Refresh
                 </button>
@@ -233,11 +233,11 @@ const WalletDialog = ({ onClose }) => {
             <ViewBox key={view} className="gap-4">
               <AlertCircle size={48} className="text-red-500 mb-2" />
               <h3 className="text-white font-bold text-lg">Connection Failed</h3>
-              <p role="alert" className="text-[#45A29E] text-sm max-w-[260px]">{errorText}</p>
+              <p role="alert" className="text-gray-400 text-sm max-w-[260px]">{errorText}</p>
               <button
                 type="button"
                 onClick={backToList}
-                className="mt-4 text-[#66FCF1] text-sm uppercase tracking-widest hover:underline"
+                className="mt-2 min-h-11 px-3 text-[#66FCF1] text-sm uppercase tracking-widest hover:underline"
               >
                 Back to List
               </button>
@@ -254,7 +254,7 @@ const WalletDialog = ({ onClose }) => {
               </div>
               <div className="space-y-2">
                 <h3 className="text-white text-lg font-mono animate-pulse uppercase tracking-wider">Awaiting Approval...</h3>
-                <p className="text-[#45A29E] text-sm">Confirm the connection request in your wallet.</p>
+                <p className="text-gray-400 text-sm">Confirm the connection request in your wallet.</p>
               </div>
             </ViewBox>
           )}

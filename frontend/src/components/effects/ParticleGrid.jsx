@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 const COUNT = 500;
 const SPREAD = 100; // the dots fill a cube of this size around the origin
 const CAMERA_Z = 50;
+const NEAREST = 20; // closer to the camera, a dot would look like a large ball
 const DOT_RADIUS = 0.15;
 const FRAME_TIME = 1000 / 31; // 30 pictures a second look the same for slow dots and take half the work
 const HALF_VIEW = Math.tan(Math.PI / 6); // 60 degree field of view
@@ -12,7 +13,7 @@ const between = (min, max) => min + Math.random() * (max - min);
 const createDots = () => Array.from({ length: COUNT }, () => ({
   x: between(-SPREAD / 2, SPREAD / 2),
   y: between(-SPREAD / 2, SPREAD / 2),
-  z: between(-SPREAD / 2, SPREAD / 2),
+  z: between(-SPREAD / 2, CAMERA_Z - NEAREST),
   speed: between(0.1, 0.6),
   offset: between(0, 100),
 }));
@@ -39,7 +40,6 @@ const ParticleGrid = () => {
 
       for (const { x, y, z, speed, offset } of dots) {
         const distance = CAMERA_Z - (z + Math.sin(time * speed + offset) * 3);
-        if (distance < 1) continue;
         const scale = height / 2 / (HALF_VIEW * distance);
         const px = width / 2 + (x + Math.sin(time * speed * 2 + offset) * 3) * scale;
         const py = height / 2 - (y + Math.cos(time * speed * 2 + offset) * 3) * scale;

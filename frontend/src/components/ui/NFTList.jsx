@@ -11,7 +11,7 @@ const NFTList = ({ list, empty, renderCard }) => {
       {list.isError && !list.isFetchNextPageError && (
         <p role="alert" className="mb-6 p-4 text-sm text-red-400 border border-red-500/30 rounded-xl">
           Could not reach the SCAI network, so this list may be out of date.{' '}
-          <button type="button" onClick={() => list.refetch()} className="underline text-[#66FCF1]">Try again</button>
+          <button type="button" onClick={() => list.refetch()} className="inline-flex items-center min-h-11 px-1 underline text-[#66FCF1]">Try again</button>
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">{list.nfts.map(renderCard)}</div>

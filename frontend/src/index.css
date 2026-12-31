@@ -6,7 +6,28 @@
   --color-lime: #66FCF1;
   --color-steel: #45A29E;
   
-  --font-mono: 'Inter', 'Roboto Mono', monospace;
+  /* The fixed-width font of Windows, Mac or Android, so no font has to load. */
+  --font-mono: Consolas, 'SF Mono', Menlo, 'Roboto Mono', monospace;
+
+  /* The only text sizes of the site: 14, 16, 18, 24, 32 and 48 px. */
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.5rem;
+  --text-3xl: 3rem;
+  --text-3xl--line-height: 3.25rem;
+
+  /* Corners: lg for buttons, fields and small boxes, xl for cards and windows. */
+  --radius-*: initial;
+  --radius-lg: 8px;
+  --radius-xl: 16px;
 
   /* "backwards", so that nothing is left of an animation once it has ended. */
   --animate-rise: rise 400ms ease-out backwards;
@@ -46,14 +67,15 @@ body {
 
 /* Global Button Style (The "Boxed" style from Navbar) */
 .provenance-btn {
+  min-height: 44px;
   padding: 0.5rem 1.5rem;
   border: 1px solid #66FCF1;
   background-color: #0B0C10;
   color: #66FCF1;
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   letter-spacing: 0.05em;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   align-items: center;

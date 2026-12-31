@@ -58,13 +58,13 @@ const Navbar = () => {
     <>
       <nav className="border-b border-[#45A29E]/30 bg-[#0B0C10]/80 backdrop-blur-md sticky top-0 z-50 h-20">
         <div className="container mx-auto px-4 h-full flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 group" onClick={closeMenu}>
+          <Link to="/" className="flex items-center gap-2 min-h-11 group" onClick={closeMenu}>
             <Boxes className="w-8 h-8 text-[#66FCF1] transition-transform group-hover:scale-110" />
-            <span className="text-xl font-bold text-white tracking-wider">Provenance</span>
+            <span className="text-lg font-bold text-white tracking-wider">Provenance</span>
           </Link>
           
           {/* Desktop Nav */}
-          <div className="hidden lg:flex items-center gap-8 xl:gap-12">
+          <div className="hidden lg:flex items-center gap-4 xl:gap-8">
             {navLinks.map((link) => (
               <NavLink key={link.path} to={link.path} active={location.pathname === link.path}>
                 {link.name}
@@ -84,14 +84,14 @@ const Navbar = () => {
                       toast.error(error.message);
                     }
                   }}
-                  className="flex items-center gap-2 h-10 px-3 rounded-lg border border-red-500/70 bg-red-950/40 text-red-400 hover:bg-red-900/60 transition-all font-mono text-sm font-semibold shadow-[0_0_12px_rgba(239,68,68,0.3)]"
+                  className="flex items-center gap-2 h-11 px-3 rounded-lg border border-red-500/70 bg-red-950/40 text-red-400 hover:bg-red-900/60 transition-all font-mono text-sm font-semibold shadow-[0_0_12px_rgba(239,68,68,0.3)]"
                   aria-label="Switch to SCAI"
                 >
                   <AlertTriangle size={18} className="shrink-0" />
                   <span>Switch<span className="hidden sm:inline"> to SCAI</span></span>
                 </button>
               ) : (
-                <div className="hidden lg:flex items-center gap-2 h-10 px-3 rounded-lg border border-[#45A29E] bg-[#1e2024]/50 text-[#66FCF1] font-mono text-base font-semibold">
+                <div className="hidden lg:flex items-center gap-2 h-11 px-3 rounded-lg border border-[#45A29E] bg-[#1e2024]/50 text-white font-mono text-base font-semibold">
                   <span className="w-2 h-2 rounded-full bg-[#66FCF1] animate-pulse" />
                   <span>SCAI</span>
                 </div>
@@ -107,7 +107,7 @@ const Navbar = () => {
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
                     aria-label="Wallet"
                     aria-expanded={isProfileOpen}
-                    className="flex items-center justify-center w-10 h-10 rounded-lg border border-[#45A29E] bg-[#1e2024]/50 text-[#66FCF1] hover:scale-105 active:scale-95 hover:border-[#66FCF1] hover:shadow-[0_0_15px_rgba(102,252,241,0.3)] transition-all duration-300 relative group"
+                    className="flex items-center justify-center w-11 h-11 rounded-lg border border-[#45A29E] bg-[#1e2024]/50 text-[#66FCF1] hover:scale-105 active:scale-95 hover:border-[#66FCF1] hover:shadow-[0_0_15px_rgba(102,252,241,0.3)] transition-all duration-300 relative group"
                   >
                     <User size={20} />
                   </button>
@@ -120,7 +120,7 @@ const Navbar = () => {
                     >
                       <div className="p-4 space-y-4">
                         <div className="space-y-1">
-                          <p className="text-[#45A29E] text-sm uppercase font-mono tracking-wider">Your Address</p>
+                          <p className="text-gray-400 text-sm uppercase font-mono tracking-wider">Your Address</p>
                           <div className="flex items-center justify-between">
                             <p className="text-white font-mono text-base">{formatAddress(address)}</p>
                             <CopyButton value={address} what="Address" />
@@ -128,8 +128,8 @@ const Navbar = () => {
                         </div>
                         
                         <div className="space-y-1">
-                          <p className="text-[#45A29E] text-sm uppercase font-mono tracking-wider">SCAI Balance</p>
-                          <p className="text-[#66FCF1] font-mono text-lg font-bold">
+                          <p className="text-gray-400 text-sm uppercase font-mono tracking-wider">SCAI Balance</p>
+                          <p className="text-white font-mono text-lg font-bold">
                             {formatBalance(balance)} <span className="text-base">SCAI</span>
                           </p>
                         </div>
@@ -141,7 +141,7 @@ const Navbar = () => {
                             disconnectAll(config);
                             setIsProfileOpen(false);
                           }}
-                          className="w-full flex items-center justify-between p-2 rounded hover:bg-[#1e2024] text-[#C5C6C7] hover:text-red-400 transition-all duration-200 group"
+                          className="w-full flex items-center justify-between min-h-11 p-2 rounded-lg hover:bg-[#1e2024] text-[#C5C6C7] hover:text-red-400 transition-all duration-200 group"
                         >
                           <span className="text-sm uppercase font-bold tracking-widest">Disconnect</span>
                           <LogOut size={18} className="group-hover:translate-x-1 transition-transform" />
@@ -162,7 +162,7 @@ const Navbar = () => {
 
             {/* Mobile Menu Toggle */}
             <button 
-              className="lg:hidden text-[#66FCF1] p-1 focus:outline-none" 
+              className="lg:hidden text-[#66FCF1] flex items-center justify-center w-11 h-11 -mr-2 rounded-lg" 
               onClick={toggleMenu}
               aria-label="Toggle Menu"
               aria-expanded={isMenuOpen}
@@ -175,14 +175,14 @@ const Navbar = () => {
         {/* Mobile Menu Overlay */}
         {isMenuOpen && (
           <div
-            className="animate-fade lg:hidden absolute top-20 left-0 w-full bg-[#0B0C10] border-b border-[#45A29E]/30 py-6 px-4 flex flex-col gap-4 z-40 backdrop-blur-xl shadow-2xl overflow-hidden"
+            className="animate-fade lg:hidden absolute top-20 left-0 w-full bg-[#0B0C10] border-b border-[#45A29E]/30 py-4 px-4 flex flex-col gap-1 z-40 backdrop-blur-xl shadow-2xl overflow-hidden"
           >
             {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
                 onClick={closeMenu}
-                className={`text-lg uppercase tracking-widest font-bold py-1 ${
+                className={`text-lg uppercase tracking-widest font-bold flex items-center min-h-11 ${
                   location.pathname === link.path ? 'text-[#66FCF1]' : 'text-[#C5C6C7]'
                 }`}
               >
@@ -193,18 +193,18 @@ const Navbar = () => {
             <div className="pt-4 border-t border-[#45A29E]/10">
               {isConnected ? (
                 <div className="flex flex-col gap-3">
-                  <div className="flex flex-col p-4 rounded-md border border-[#45A29E]/30 bg-[#0B0C10]/80 backdrop-blur-sm w-full mb-3">
+                  <div className="flex flex-col p-4 rounded-lg border border-[#45A29E]/30 bg-[#0B0C10]/80 backdrop-blur-sm w-full mb-3">
                     <div className="flex items-center justify-between text-base font-mono text-white mb-1">
                       {formatAddress(address)}
                       <CopyButton value={address} what="Address" />
                     </div>
-                    <div className="text-lg font-bold text-[#66FCF1] tracking-wide">
-                      {formatBalance(balance)} <span className="text-sm text-[#45A29E] font-normal uppercase">SCAI</span>
+                    <div className="text-lg font-bold text-white tracking-wide">
+                      {formatBalance(balance)} <span className="text-sm text-gray-400 font-normal uppercase">SCAI</span>
                     </div>
                   </div>
                   <button 
                     onClick={() => { disconnectAll(config); closeMenu(); }}
-                    className="w-full flex items-center justify-center py-3 rounded-md text-sm tracking-widest uppercase font-semibold text-[#ff4d4d] bg-[#ff4d4d]/5 border border-[#ff4d4d]/20 transition-all active:bg-[#ff4d4d]/10"
+                    className="w-full flex items-center justify-center py-3 rounded-lg text-sm tracking-widest uppercase font-semibold text-[#ff4d4d] bg-[#ff4d4d]/5 border border-[#ff4d4d]/20 transition-all active:bg-[#ff4d4d]/10"
                   >
                     <LogOut size={18} className="mr-2" />
                     Disconnect
@@ -235,7 +235,7 @@ const Navbar = () => {
 const NavLink = ({ to, children, active }) => (
   <Link 
     to={to} 
-    className={`transition-colors uppercase tracking-widest text-base font-bold ${
+    className={`inline-flex items-center min-h-11 px-2 transition-colors uppercase tracking-widest text-base font-bold ${
       active ? 'text-[#66FCF1]' : 'text-[#C5C6C7] hover:text-[#66FCF1]'
     }`}
   >

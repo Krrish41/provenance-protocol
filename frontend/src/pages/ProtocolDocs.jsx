@@ -2,8 +2,8 @@ import { Database, Shield, Activity, Workflow } from 'lucide-react';
 
 const ProtocolDocs = () => {
   return (
-    <div className="animate-rise py-12 px-4 md:px-0 max-w-4xl mx-auto">
-      <h1 className="text-3xl md:text-4xl font-bold text-white mb-12 border-b border-[#45A29E]/30 pb-4 text-center tracking-tight">
+    <div className="animate-rise py-8 px-4 md:px-0 max-w-4xl mx-auto">
+      <h1 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-wide mb-12 border-b border-[#45A29E]/30 pb-4">
         Protocol Architecture
       </h1>
 
@@ -14,7 +14,7 @@ const ProtocolDocs = () => {
             <div className="shrink-0 p-2 md:p-3 bg-[#66FCF1]/10 rounded-lg text-[#66FCF1]">
               <Workflow className="w-6 h-6 md:w-8 md:h-8" />
             </div>
-            <h3 className="text-xl md:text-2xl font-bold text-[#66FCF1]">1. How It Works</h3>
+            <h3 className="text-lg md:text-xl font-bold text-white">1. How It Works</h3>
           </div>
           <p className="text-[#C5C6C7] leading-relaxed mb-4">
             The Provenance Protocol acts as a decentralized escrow and registry system. When a user mints a digital asset, its image is stored on the InterPlanetary File System (IPFS). Its name, its description and the address of the image are stored in the token itself.
@@ -29,7 +29,7 @@ const ProtocolDocs = () => {
             <div className="shrink-0 p-2 md:p-3 bg-[#66FCF1]/10 rounded-lg text-[#66FCF1]">
               <Activity className="w-6 h-6 md:w-8 md:h-8" />
             </div>
-            <h3 className="text-xl md:text-2xl font-bold text-[#66FCF1]">2. Asset Lifecycle</h3>
+            <h3 className="text-lg md:text-xl font-bold text-white">2. Asset Lifecycle</h3>
           </div>
           <ol className="list-decimal list-inside text-[#C5C6C7] space-y-4 ml-2">
             <li><strong className="text-white">Creation:</strong> The image is uploaded to IPFS via Pinata.</li>
@@ -44,10 +44,10 @@ const ProtocolDocs = () => {
             <div className="shrink-0 p-2 md:p-3 bg-[#66FCF1]/10 rounded-lg text-[#66FCF1]">
               <Database className="w-6 h-6 md:w-8 md:h-8" />
             </div>
-            <h3 className="text-xl md:text-2xl font-bold text-[#66FCF1]">3. Protocol Architecture</h3>
+            <h3 className="text-lg md:text-xl font-bold text-white">3. Protocol Architecture</h3>
           </div>
           <p className="text-[#C5C6C7] leading-relaxed mb-4">
-            The system relies on the <strong className="text-[#66FCF1]">SCAI Mainnet</strong> for consensus and state management. The core contract builds on OpenZeppelin's audited contracts for the ERC-721 standard. The marketplace itself has not been audited by a third party.
+            The system relies on the <strong className="text-white">SCAI Mainnet</strong> for consensus and state management. The core contract builds on OpenZeppelin's audited contracts for the ERC-721 standard. The marketplace itself has not been audited by a third party.
           </p>
           <p className="text-[#C5C6C7] leading-relaxed">
             SCAI makes a new block about every two seconds. The network fee is small: minting the first NFT cost 0.0006 SCAI on 31st December 2026.
@@ -59,10 +59,10 @@ const ProtocolDocs = () => {
             <div className="shrink-0 p-2 md:p-3 bg-[#66FCF1]/10 rounded-lg text-[#66FCF1]">
               <Shield className="w-6 h-6 md:w-8 md:h-8" />
             </div>
-            <h3 className="text-xl md:text-2xl font-bold text-[#66FCF1]">4. Security and Control</h3>
+            <h3 className="text-lg md:text-xl font-bold text-white">4. Security and Control</h3>
           </div>
           <p className="text-[#C5C6C7] leading-relaxed mb-4">
-            The <strong className="text-[#66FCF1]">NFTMarketplace.sol</strong> contract uses <code className="bg-[#0B0C10] px-2 py-1 rounded text-[#45A29E] text-sm">ReentrancyGuard</code> on every market function that moves tokens or money, so no wallet can call back into a sale that is still running. If a seller's wallet refuses a payment, the sale still goes through and the money waits in the contract for that seller.
+            The <strong className="text-white">NFTMarketplace.sol</strong> contract uses <code className="bg-[#0B0C10] px-2 py-1 rounded-lg text-gray-400 text-sm">ReentrancyGuard</code> on every market function that moves tokens or money, so no wallet can call back into a sale that is still running. If a seller's wallet refuses a payment, the sale still goes through and the money waits in the contract for that seller.
           </p>
           <p className="text-[#C5C6C7] leading-relaxed">
             The contract cannot be upgraded, so its rules stay as they were deployed. The owner of the contract can change the listing fee and withdraw collected fees, but cannot touch assets, prices or the money of sellers.

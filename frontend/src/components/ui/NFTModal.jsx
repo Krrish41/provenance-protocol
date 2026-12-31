@@ -15,14 +15,14 @@ const NFTModal = ({ nft, isBuying, onClose, onAction }) => {
       <div
         {...dialog}
         aria-label={nft.name}
-        className="animate-pop relative w-full max-w-5xl bg-[#0B0C10]/95 border border-[#45A29E]/30 rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh] md:max-h-[85vh] backdrop-blur-xl outline-none"
+        className="animate-pop relative w-full max-w-5xl bg-[#0B0C10]/95 border border-[#45A29E]/30 rounded-xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh] md:max-h-[85vh] backdrop-blur-xl outline-none"
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-4 right-4 z-20 p-2 bg-[#0B0C10]/80 hover:bg-[#66FCF1] hover:text-[#0B0C10] rounded-full transition-all text-white border border-[#45A29E]/20"
+          className="absolute top-3 right-3 z-20 flex items-center justify-center w-11 h-11 bg-[#0B0C10]/80 hover:bg-[#66FCF1] hover:text-[#0B0C10] rounded-full transition-all text-white border border-[#45A29E]/20"
         >
           <X size={20} />
         </button>
@@ -36,14 +36,14 @@ const NFTModal = ({ nft, isBuying, onClose, onAction }) => {
         <div className="w-full md:w-2/5 min-h-0 flex flex-col">
           <div className="p-6 md:p-8 overflow-y-auto custom-scrollbar flex-grow">
           <div className="mb-6 md:mb-8">
-            <span className="text-[#45A29E] font-mono text-sm mb-2 block">
+            <span className="text-gray-400 font-mono text-sm mb-2 block">
               Token #{nft.tokenId}
             </span>
-            <h2 className="text-2xl md:text-4xl font-bold text-white mb-4 md:mb-6 pr-10 leading-tight tracking-tight break-words">{nft.name}</h2>
+            <h2 className="text-xl md:text-2xl font-bold text-white mb-4 md:mb-6 pr-10 leading-tight tracking-tight break-words">{nft.name}</h2>
 
-            <div className="p-3 md:p-4 bg-[#66FCF1]/5 border border-[#66FCF1]/20 rounded-xl">
-              <span className="text-[#45A29E] text-sm uppercase tracking-wider font-mono block mb-1">Price</span>
-              <span className="text-[#66FCF1] text-2xl md:text-3xl font-bold font-mono break-words">{nft.isListed ? <>{nft.price} <span className="text-lg font-normal">SCAI</span></> : 'Not for sale'}</span>
+            <div className="p-3 md:p-4 bg-[#66FCF1]/5 border border-[#66FCF1]/20 rounded-lg">
+              <span className="text-gray-400 text-sm uppercase tracking-wider font-mono block mb-1">Price</span>
+              <span className="text-white text-xl md:text-2xl font-bold font-mono break-words">{nft.isListed ? <>{nft.price} <span className="text-lg font-normal">SCAI</span></> : 'Not for sale'}</span>
             </div>
           </div>
 
@@ -59,11 +59,11 @@ const NFTModal = ({ nft, isBuying, onClose, onAction }) => {
 
             <div className="grid grid-cols-2 gap-2 md:gap-3">
               <div className="bg-white/5 p-2 md:p-3 rounded-lg border border-[#45A29E]/10 text-center md:text-left">
-                <span className="text-[#45A29E] text-sm uppercase block mb-1 font-mono">Chain</span>
+                <span className="text-gray-400 text-sm uppercase block mb-1 font-mono">Chain</span>
                 <span className="text-white text-base font-mono block">SCAI Mainnet</span>
               </div>
               <div className="bg-white/5 p-2 md:p-3 rounded-lg border border-[#45A29E]/10 text-center md:text-left">
-                <span className="text-[#45A29E] text-sm uppercase block mb-1 font-mono">Standard</span>
+                <span className="text-gray-400 text-sm uppercase block mb-1 font-mono">Standard</span>
                 <span className="text-white text-base font-mono block">ERC-721</span>
               </div>
             </div>

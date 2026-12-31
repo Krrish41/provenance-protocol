@@ -40,7 +40,7 @@ test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, b
   await expect(page.getByText('Transaction hash copied')).toBeVisible();
   const hash = await page.evaluate(() => window.copied);
   expect((await chain.getTransactionReceipt({ hash })).status).toBe('success');
-  await expect(page.locator('code')).toHaveText(hash);
+  await expect(page.locator('code').getByText(hash)).toBeVisible();
 
   // Only the picture is on IPFS. Name and description are in the token.
   const details = readDetails(await market.read('tokenURI', [1n]));
