@@ -29,6 +29,38 @@ An older version of the contract at `0xed83F8A06dCa0624037DB45AF909a17e88550DCA`
 
 ---
 
+## What Happens When Something Goes Wrong
+
+Every case below has an automated test.
+
+### Buying and Selling
+* **The seller's wallet refuses the payment:** The sale still goes through, and the contract keeps the money for that seller. Only the seller can collect it later, also to another wallet, with `withdrawHeldPayout`.
+* **Two people buy the same NFT at the same moment:** The first purchase counts. The second one is refused, and that buyer loses no more than the network fee.
+* **The price changes while someone is buying:** The purchase is refused, so a buyer never pays a price other than the one shown.
+* **The listing fee changes, even to 0:** Existing listings can still be sold and cancelled, and every collected fee can still be withdrawn.
+* **Someone sends an NFT straight to the contract:** The transfer is refused, because the NFT would be stuck there.
+
+### Minting
+* **The wallet has too little SCAI, or the text is too long:** The site tries the transaction out first, so the problem shows up before an image is uploaded or a fee is paid.
+* **The mint fails or is rejected in the wallet:** The form keeps its content, and the next try uses the image that is already uploaded. The browser remembers it for 24 hours.
+* **Someone clicks twice or leaves the page:** Only one NFT is minted.
+* **The image is larger than 4 MB:** The browser makes it smaller before the upload. Only GIFs are refused, because they would lose their animation.
+
+### Network and Wallet
+* **A SCAI node is slow or down:** The site asks a second node as well and uses the first good answer.
+* **The network cannot be reached at all:** The page says so and offers a retry. It never shows an empty marketplace instead.
+* **An image does not load:** The site tries other IPFS gateways. If all of them fail, only this image is missing, and a button tries again.
+* **An NFT has broken data:** Only its own card is affected.
+* **The wallet is on another network:** A button asks the wallet to switch to SCAI Mainnet, and to add the network if it does not know it yet.
+* **A transaction is sped up or cancelled in the wallet:** The site follows the change and shows the real result.
+* **A transaction takes longer than five minutes:** The site asks the user to check the explorer before trying again, so that nobody pays twice.
+
+### Running the Marketplace
+* **The ownership is offered to a wrong address:** Nothing changes until that address accepts, and the owner can take the offer back.
+* **The [owner page](#deploying-and-managing-the-contract) is closed or reloaded while the contract is being deployed:** It remembers the deployment and goes on from there, so there is never a second contract by accident.
+
+---
+
 ## System Architecture and Logic
 
 ### Smart Contract Logic
@@ -36,10 +68,10 @@ An older version of the contract at `0xed83F8A06dCa0624037DB45AF909a17e88550DCA`
 
 * **Minting:** A new token gets the next ID and its details. The details are a small JSON document inside the token, so they load with it and cannot get lost.
 * **Listing:** The contract takes custody of the NFT (escrow) and stores the price. The listing fee belongs to the owner of the contract from this moment on.
-* **Sale:** The buyer pays the exact price. The NFT goes to the buyer and the full payment to the seller in the same transaction. If the seller's wallet refuses the payment, the sale still completes and the seller collects the money with `withdrawHeldPayout`.
+* **Sale:** The buyer pays the exact price. The NFT goes to the buyer and the full payment to the seller in the same transaction.
 * **Cancelling:** The NFT returns to the seller. The listing fee is not refunded.
 * **Lists:** Every list is read in pages, newest first, from a bitmap with one bit per token. Reading and trading stay cheap with many thousands of tokens.
-* **Owner:** Can withdraw the collected fees at any time and change the listing fee, also to 0. A change applies to new listings only. The owner cannot touch NFTs, prices or the money of sellers. A new owner has to accept the role first, and it cannot be given up by accident.
+* **Owner:** Can withdraw the collected fees at any time and change the listing fee, also to 0. A change applies to new listings only. The owner cannot touch NFTs, prices or the money of sellers.
 
 The contract cannot be changed after deployment. It has no royalties, no offers and no auctions, and a new price means a new listing.
 
@@ -148,10 +180,10 @@ The upload function limits every visitor to 10 images in 10 minutes and 30 a day
 
 * **Reentrancy Protection:** Every function that moves tokens or money through the market uses `ReentrancyGuard`, and state changes before any payment is sent.
 * **Escrow Mechanism:** Listed NFTs are held by the contract, so a sale either completes fully or not at all.
-* **Two-Step Ownership:** A wrong address cannot take over the contract, because the new owner has to accept.
+* **Two-Step Ownership:** A new owner has to accept the role first, and nobody can give it up by accident. So the fees never end up without an owner.
 * **Upload Key:** The Pinata key is used only by the server function `frontend/api/upload.js`. No variable of the build can reach the public files, except the test settings that start with `SITE_TEST_`.
 * **Upload Limits:** Only images from this website are accepted, recognized by their content, up to 4 MB, and with limits per visitor and per day.
 * **No Audit:** The contract has not been audited by a third party.
 
 ## License
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).

@@ -361,6 +361,9 @@ test.describe('choosing a picture', () => {
     await expect(page.getByText(/Only PNG, JPEG/)).toHaveCount(2);
     await choose('cut.png', 'image/png', image.buffer.subarray(0, 40));
     await expect(page.getByText(/damaged/)).toBeVisible();
+    const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+    await choose('long.gif', 'image/gif', Buffer.concat([gif, Buffer.alloc(4 * 1024 * 1024)]));
+    await expect(page.getByText('A GIF can have up to 4 MB.')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Preview' })).toHaveCount(0);
     await expect(page.getByText('Select Image')).toBeVisible();
   });
