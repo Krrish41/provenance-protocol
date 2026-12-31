@@ -8,7 +8,7 @@ The **Provenance Protocol** is a full-stack, decentralized NFT marketplace for t
 
 * **Live Demo (Vercel):** [https://provenance-protocol.vercel.app](https://provenance-protocol.vercel.app)
 * **Network:** SCAI Mainnet, chain ID 34
-* **Smart Contract Address:** see [frontend/src/utils/deployment.json](frontend/src/utils/deployment.json). The website reads the address from this file.
+* **Smart Contract:** [`0x67c7Dcb2A1eD86a11aDCE6058a0B38C43bc091d2`](https://explorer.securechain.ai/address/0x67c7Dcb2A1eD86a11aDCE6058a0B38C43bc091d2#code), with verified source code on the explorer
 
 An older version of the contract at `0xed83F8A06dCa0624037DB45AF909a17e88550DCA` is no longer used by the website.
 
@@ -138,7 +138,7 @@ The compiler is held at the EVM version `berlin`, because the nodes of SCAI Main
 npm run owner-page
 ```
 
-This starts a page at `http://localhost:5203`, for this computer only. Open it in the browser that has MetaMask. It deploys the contract through the wallet, so no private key is ever written to a file. The connected wallet becomes the owner. After the deployment the page checks the code on the chain and writes the address to `frontend/src/utils/deployment.json`. Commit this file to point the website to the new contract.
+This starts a page at `http://localhost:5203`, for this computer only. Open it in the browser that has MetaMask. It deploys the contract through the wallet, so no private key is ever written to a file. The connected wallet becomes the owner. After the deployment the page checks the code on the chain and writes the address to `frontend/src/utils/deployment.json`. The website reads the address from this file, so commit it to switch to the new contract, and change the address under [Deployment Details](#deployment-details) as well.
 
 The same page withdraws collected fees, changes the listing fee and hands the ownership over.
 
