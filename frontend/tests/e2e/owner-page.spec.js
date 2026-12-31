@@ -17,16 +17,20 @@ const test = base.extend({
     writeFileSync(file, '{ "address": null }');
     const port = 5210 + Number(process.env.TEST_PARALLEL_INDEX);
     const server = spawn(process.execPath, [SERVER], { env: { ...process.env, OWNER_PAGE_PORT: port, OWNER_PAGE_RPC: workerRpc, OWNER_PAGE_DEPLOYMENT: file } });
-    await new Promise((resolve, reject) => {
-      server.stdout.once('data', resolve);
-      server.once('exit', () => reject(new Error('The owner page did not start')));
-    });
+    let errors = '';
+    server.stderr.on('data', (text) => { errors += text; });
+    const closed = new Promise((resolve) => { server.once('close', resolve); });
+    await Promise.race([
+      new Promise((resolve) => { server.stdout.once('data', resolve); }),
+      closed.then(() => { throw new Error(`The owner page did not start: ${errors}`); }),
+    ]);
     const snapshot = await chain.snapshot();
     const [owner, other] = await chain.getAddresses();
     await use({ url: `http://127.0.0.1:${port}`, port, owner, other, savedAddress: () => JSON.parse(readFileSync(file, 'utf8')).address });
     await chain.setAutomine(true);
     await chain.revert({ id: snapshot });
     server.kill();
+    await closed; // the next test uses the same port
     rmSync(folder, { recursive: true });
   },
 });
