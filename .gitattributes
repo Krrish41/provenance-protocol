@@ -1,0 +1,2 @@
+# The compiler puts a hash of the source file into the bytecode, so its line endings have to be the same everywhere.
+*.sol text eol=lf
