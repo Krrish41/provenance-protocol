@@ -1,34 +1,37 @@
-const gateways = [
-  'https://salmon-blank-leopon-846.mypinata.cloud/ipfs/'
-];
+const PINATA_GATEWAY = 'https://salmon-blank-leopon-846.mypinata.cloud/ipfs/';
+// Not ipfs.io and dweb.link: they refuse these files with 403.
+const PUBLIC_GATEWAYS = ['https://ipfs.filebase.io/ipfs/', 'https://gateway.pinata.cloud/ipfs/'];
+
+const CID_PATH = /(?:^|\/)((?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{58,})(?:\/[^?#]*)?)(?:[?#]|$)/;
+
+/** Returns "<cid>/<path>" for ipfs:// links, gateway links and bare CIDs, or null for anything else. */
+export function ipfsPath(uri) {
+  if (typeof uri !== 'string') return null;
+  const value = uri.trim();
+  const isIpfs = value.startsWith('ipfs://') || value.includes('/ipfs/') || !value.includes(':');
+  return (isIpfs && value.match(CID_PATH)?.[1]) || null;
+}
+
+/** Every address where the content may be found, best one first. Unsafe or unknown links give []. */
+export function contentUrls(uri) {
+  const path = ipfsPath(uri);
+  if (path) return [PINATA_GATEWAY, ...PUBLIC_GATEWAYS].map((gateway) => gateway + path);
+  return typeof uri === 'string' && /^(https:|data:)/i.test(uri.trim()) ? [uri.trim()] : [];
+}
 
 /**
- * Resolves IPFS URIs into reliable HTTP gateway URLs.
- * Returns a single URL (primary) or can be used to get all fallbacks.
+ * Like contentUrls, but starts with small copies, because the originals can be several MB.
+ * The width must be one of the sizes in vercel.json.
  */
-export const resolveIPFS = (url) => {
-  if (!url || typeof url !== 'string') return '';
-  
-  // Clean the CID/Path
-  const path = url.replace(/^ipfs:\/\//, '').replace(/^\/ipfs\//, '');
-  
-  // If it's already an HTTP URL but contains /ipfs/, we might want to swap gateways
-  if (url.startsWith('http') && url.includes('/ipfs/')) {
-    const httpPath = url.split('/ipfs/')[1];
-    return `${gateways[0]}${httpPath}`;
-  }
-
-  if (url.startsWith('Qm') || url.startsWith('ba') || url.includes('ipfs')) {
-    return `${gateways[0]}${path}`;
-  }
-  
-  return url;
-};
-
-export const getAllIPFSGateways = (url) => {
-  if (!url || typeof url !== 'string') return [];
-  const path = url.replace(/^ipfs:\/\//, '').replace(/^\/ipfs\//, '');
-  return gateways.map(g => `${g}${path}`);
-};
-
-export const getIPFSUrl = resolveIPFS;
+export function imageUrls(uri, width) {
+  const [first, ...rest] = contentUrls(uri);
+  if (!first) return [];
+  if (!first.startsWith(PINATA_GATEWAY)) return [first];
+  return [
+    `/_vercel/image?url=${encodeURIComponent(first)}&w=${width}&q=75`,
+    `${first}?img-width=${width}&img-format=webp&img-quality=80`,
+    ...rest,
+    // The original on the first gateway comes last: if that gateway hangs, it hangs for both.
+    first,
+  ];
+}

@@ -1,7 +1,7 @@
 import Navbar from './Navbar';
 import Footer from './Footer';
-import ParticleGrid from '../3d/ParticleGrid';
-import CursorTrail from '../3d/CursorTrail';
+import ParticleGrid from '../effects/ParticleGrid';
+import CursorTrail from '../effects/CursorTrail';
 import { Toaster } from 'react-hot-toast';
 
 const Layout = ({ children }) => {
@@ -27,6 +27,7 @@ const Layout = ({ children }) => {
             },
           },
           error: {
+            duration: 7000,
             style: {
               background: '#0B0C10',
               color: '#ff4b4b',

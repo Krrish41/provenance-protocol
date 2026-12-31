@@ -1,59 +1,39 @@
 import { defineChain } from 'viem';
 
+export const SCAI_CHAIN_ID = 34;
+export const EXPLORER_URL = 'https://explorer.securechain.ai';
+
+const testNode = import.meta.env.SITE_TEST_RPC;
+// SCAI's own node comes first because it answers several times faster than the thirdweb one.
+export const RPC_URLS = testNode
+  ? [testNode, `${testNode}/second`]
+  : ['https://mainnet-rpc.scai.network', 'https://34.rpc.thirdweb.com'];
+
 export const scaiMainnet = defineChain({
-  id: 34,
+  id: SCAI_CHAIN_ID,
   name: 'SCAI Mainnet',
-  network: 'scai',
-  nativeCurrency: {
-    decimals: 18,
-    name: 'SCAI',
-    symbol: 'SCAI',
-  },
-  rpcUrls: {
-    default: { 
-      http: [
-        'https://mainnet-rpc.scai.network',
-        'https://34.rpc.thirdweb.com'
-      ] 
-    },
-    public: { 
-      http: [
-        'https://mainnet-rpc.scai.network',
-        'https://34.rpc.thirdweb.com'
-      ] 
-    },
-  },
+  nativeCurrency: { decimals: 18, name: 'SCAI', symbol: 'SCAI' },
+  rpcUrls: { default: { http: RPC_URLS } },
   blockExplorers: {
-    default: { name: 'SCAI Explorer', url: 'https://explorer.securechain.ai' },
-  },
-  fees: {
-    async estimateFeesPerGas({ publicClient }) {
-      if (!publicClient) return { gasPrice: undefined };
-      const gasPrice = await publicClient.getGasPrice();
-      return { gasPrice };
-    },
+    default: { name: 'SCAI Explorer', url: EXPLORER_URL },
   },
 });
 
-export const SCAI_CHAIN_ID = 34;
-
 /**
- * Ensures the wallet is on SCAI Mainnet.
- * If not, triggers an automatic network switch / addition in the wallet.
+ * Makes sure that the wallet is on SCAI Mainnet. If it is not, the wallet is asked to switch, or to
+ * add the network first.
+ *
+ * Pass the chain id from useConnection() or getConnection(). useChainId() only knows configured
+ * chains, so it says 34 even while the wallet is on another network.
  */
-export async function ensureSCAINetwork(currentChainId, switchChainAsync) {
-  if (currentChainId === SCAI_CHAIN_ID) return true;
-  if (!switchChainAsync) {
-    throw new Error('Please switch your wallet to SCAI Mainnet (Chain ID 34)');
-  }
+export async function ensureSCAINetwork(currentChainId, switchChain) {
+  if (currentChainId === SCAI_CHAIN_ID) return;
   try {
-    await switchChainAsync({ chainId: SCAI_CHAIN_ID });
-    return true;
-  } catch (err) {
-    // If user rejected or network add failed
-    if (err?.code === 4001) {
-      throw new Error('Network switch was rejected in wallet');
-    }
-    throw new Error(err?.shortMessage || err?.message || 'Please switch to SCAI Mainnet in your wallet');
+    await switchChain({ chainId: SCAI_CHAIN_ID });
+  } catch (cause) {
+    const message = cause?.code === 4001
+      ? 'Network switch was rejected in wallet'
+      : cause?.shortMessage || cause?.message || 'Please switch to SCAI Mainnet in your wallet';
+    throw new Error(message, { cause });
   }
 }
