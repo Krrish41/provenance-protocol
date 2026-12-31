@@ -4,7 +4,7 @@
 
 Provenance Protocol is an NFT marketplace on SCAI Mainnet. You mint an image as an NFT, sell it at a fixed price, and buy, resell or withdraw NFTs. One smart contract is both the token and the market, and it holds every listed NFT until the full price is paid.
 
-![The first NFT, "Contract Fingerprint", opened on the market page, for sale at 0.01 SCAI](docs/market.png)
+![The page of the first NFT, "Contract Fingerprint": its seal of metal and glass, its price, its owner and the transaction of its mint](docs/market.png)
 
 * **Website:** [provenance-protocol.vercel.app](https://provenance-protocol.vercel.app)
 * **Contract:** [`0x67c7Dcb2A1eD86a11aDCE6058a0B38C43bc091d2`](https://explorer.securechain.ai/address/0x67c7Dcb2A1eD86a11aDCE6058a0B38C43bc091d2#code) on SCAI Mainnet (chain ID 34), with verified source code on the explorer
@@ -16,10 +16,17 @@ Provenance Protocol is an NFT marketplace on SCAI Mainnet. You mint an image as 
 * **Buy.** The NFT and the payment change hands in one transaction. The seller gets the full price.
 * **Sell again.** You can list an NFT you bought here, and also one that somebody sent to your wallet.
 * **Take an NFT off the market** at any time. It comes back to your wallet.
+* **Follow a piece from its mint to its owner.** Every NFT has a page of its own, such as [token 1](https://provenance-protocol.vercel.app/token/1), with every sale and every transfer as one line.
 * **See what you own.** The dashboard shows your listings and the NFTs in your wallet, also after a transfer outside the website.
 * **Use your own wallet.** The site offers MetaMask, Rainbow and every other browser wallet that announces itself (EIP-6963). On a phone, a link opens the site inside the wallet app.
 * **Look around without a wallet.** Only minting, buying and the dashboard need one.
 * **Work with the keyboard or by touch.** Connecting, buying and listing work without a mouse, and every page fits a screen 360 px wide.
+
+### The Seal
+
+Every NFT is shown as a seal that turns with the mouse and can be spun by hand. Nothing on it is decoration: the 64 teeth of its edge are the 64 characters of the transaction that minted the NFT, from the shortest for `0` to the longest for `f`. The same characters are engraved in the ring, the picture lies under the glass, and the name and the contract are on the back.
+
+It is drawn with three.js in a web worker, so the page stays quick while the graphics processor is still getting ready, and only while it is on the screen. A device without a graphics processor, or with a very slow one, shows the same seal as a flat drawing. With reduced motion switched on in the system, nothing moves by itself.
 
 ### What It Costs
 
@@ -57,6 +64,8 @@ Every case below has an automated test.
 ### Network and Wallet
 * **A SCAI node is slow or down:** The site asks a second node as well and uses the first good answer.
 * **The network cannot be reached at all:** The page says so and offers a retry. It never shows an empty marketplace instead.
+* **The explorer does not answer:** The history and the teeth of the seal come from there, so the page says that they are missing and offers to ask again. Buying works without it.
+* **Nothing answers during a mint:** Before anything is uploaded or signed, the site gives up after 30 seconds and says so.
 * **An image does not load:** The site tries other IPFS gateways. If all of them fail, only this image is missing, and a button tries again.
 * **An NFT has broken data:** Only its own card is affected.
 * **The wallet is on another network:** A button asks the wallet to switch to SCAI Mainnet, and to add the network if it does not know it yet.
@@ -104,6 +113,7 @@ sequenceDiagram
 * The contract has not been audited by a third party.
 * Minting is tested with the real MetaMask on SCAI Mainnet. Buying, reselling, cancelling and withdrawing are tested on local chains only.
 * **An entry on SCAI Mainnet can disappear.** The chain goes straight from block 40208783 (29 May 2026) to block 40208784 (3 August 2026), and what was confirmed in between is gone. For example, [this transaction](https://explorer.securechain.ai/tx/0x5b4ec475c122bec9f9e72669fbfab7bd5a5b43ac31e4fb9937049c73645acd0b) of 4 June is still listed by the explorer, but the nodes of the network no longer know it. There are also no blocks between 9 and 14 December 2026.
+* The history of an NFT is read from the explorer, because the nodes of SCAI search only 5,000 blocks at once. If the explorer is down for good, the website cannot show it.
 * Anyone can list any image, and nobody can remove it from the chain.
 * Images up to 4 MB are stored as they are, including the location that a phone may have saved in a photo.
 * NFTs of the first version of the contract (`0xed83F8A06dCa0624037DB45AF909a17e88550DCA`) do not appear on the website.
