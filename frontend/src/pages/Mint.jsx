@@ -76,12 +76,17 @@ const NameIdeas = ({ names, onChoose }) => {
   return (
     <div role="group" aria-label="Names that fit the colours of your image" className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
       <span className="text-base mr-1 basis-full sm:basis-auto">From its colours:</span>
-      {names.slice(first, first + IDEAS_AT_ONCE).map((name) => (
-        <button key={name} type="button" onClick={() => onChoose(name)} className="min-h-11 px-3 rounded-lg border border-line text-base text-lime hover:border-lime transition-colors cursor-pointer">{name}</button>
+      {names.slice(first, first + IDEAS_AT_ONCE).map((name, index) => (
+        <span key={name} className="inline-flex items-center gap-x-2">
+          <button type="button" onClick={() => onChoose(name)} className="min-h-11 px-3 rounded-lg border border-line text-base text-lime hover:border-lime transition-colors cursor-pointer">{name}</button>
+          {/* In the box of the last name, so that it never stands alone in a line. */}
+          {index === IDEAS_AT_ONCE - 1 && (
+            <button type="button" aria-label="Other names" onClick={() => setFirst((first + IDEAS_AT_ONCE) % names.length)} className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-lime hover:bg-lime/15 cursor-pointer">
+              <RefreshCw size={18} />
+            </button>
+          )}
+        </span>
       ))}
-      <button type="button" aria-label="Other names" onClick={() => setFirst((first + IDEAS_AT_ONCE) % names.length)} className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-lime hover:bg-lime/15 cursor-pointer">
-        <RefreshCw size={18} />
-      </button>
     </div>
   );
 };
