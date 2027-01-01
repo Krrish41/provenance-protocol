@@ -73,16 +73,16 @@ function poseAt(place, width, height, title, [introTop, ...textTops]) {
 const PARTS = [
   {
     title: 'The edge is the transaction',
-    text: 'A mint is a transaction on SCAI, and its hash has 64 characters. Each one is a tooth of the seal: 0 is the shortest, f the longest. This edge belongs to token 1. No other transaction has the same.',
+    text: 'A mint is a transaction on SCAI, and its hash has 64 characters. Each one is a tooth of the seal: 0 is the shortest, f the longest. This edge belongs to piece 1. No other transaction has the same.',
     extra: <Hash hash={FIRST_TOKEN.hash} isShort />,
   },
   {
     title: 'The picture lies under glass',
-    text: 'It is stored on IPFS, where the address of a file is made from its content. Another picture would have another address. Token 1 shows the address of the contract itself: 20 bytes, one ring for each.',
+    text: 'It is stored on IPFS, where the address of a file is made from its content. Another picture would have another address. Piece 1 shows the address of the contract itself: 20 bytes, one ring for each.',
   },
   {
     title: 'The name is on the back',
-    text: 'Name, description and the address of the picture are written into the token. They do not depend on this website or on a database.',
+    text: 'Name, description and the address of the picture are stored on the chain itself. They do not depend on this website or on a database.',
   },
   {
     title: 'The contract holds it until it is paid',
@@ -157,8 +157,8 @@ const Opening = () => {
               Mint an image as an NFT, sell it at a fixed price and buy from others on SCAI Mainnet.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/mint" className="btn-main">Mint an image</Link>
-              <Link to="/explore" className="btn bg-deep/70">See what is for sale</Link>
+              <Link to="/mint" className="btn-main">Mint a piece</Link>
+              <Link to="/explore" className="btn bg-deep/70">Go to the gallery</Link>
             </div>
           </div>
         </div>
@@ -189,9 +189,9 @@ const FirstHistory = () => {
         <div className="lg:sticky lg:top-32 self-start max-w-xl">
           <h2 className="display">One line from the mint to the owner</h2>
           <p className="mt-6 text-lg text-moss">
-            Every sale adds a bend. This is the line of token 1, read from the explorer of SCAI. Each piece in the gallery has its own.
+            Every sale adds a bend. This is the line of piece 1, read from the explorer of SCAI. Every other piece has its own.
           </p>
-          <Link to="/token/1" className="btn mt-8">Open token 1</Link>
+          <Link to="/token/1" className="btn mt-8">Open piece 1</Link>
         </div>
         <HistoryLine
           events={history ?? FIRST_TOKEN.history}
@@ -217,7 +217,7 @@ const Price = () => {
         <div className="max-w-2xl">
           <h2 className="text-2xl md:text-3xl font-bold text-white">What a sale brings</h2>
           <p className="mt-5 text-lg">
-            There is no commission. Listing costs a fixed fee{listingFee !== undefined && <> of <strong className="text-white">{formatEther(listingFee)} SCAI</strong></>}, whatever the price. The network takes a little for each transaction: 0.0006 SCAI for the mint of token 1.
+            There is no commission. Listing costs a fixed fee{listingFee !== undefined && <> of <strong className="text-white">{formatEther(listingFee)} SCAI</strong></>}, whatever the price. The network takes a little for each transaction: 0.0006 SCAI for the mint of piece 1.
           </p>
         </div>
         <div>

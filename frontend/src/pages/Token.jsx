@@ -25,13 +25,13 @@ const Waiting = ({ what, className = '' }) => {
 
 const Missing = () => (
   <div className="page py-16 min-h-[70vh]">
-    <h1 className="display text-white">There is no such token</h1>
-    <p className="mt-5 mb-8 text-lg max-w-md">Nobody has minted this number yet. Tokens are numbered from 1 upwards.</p>
-    <Link to="/explore" className="btn-main">Explore Market</Link>
+    <h1 className="display text-white">There is no such piece</h1>
+    <p className="mt-5 mb-8 text-lg max-w-md">Nobody has minted this number yet. The pieces are numbered from 1 upwards.</p>
+    <Link to="/explore" className="btn-main">Go to the gallery</Link>
   </div>
 );
 
-/** What is known of an asset before the chain has answered. */
+/** What is known of a piece before the chain has answered. */
 const knownBefore = (tokenId) => (tokenId === FIRST_TOKEN.tokenId && MARKETPLACE_ADDRESS === FIRST_TOKEN.market ? FIRST_TOKEN : undefined);
 
 /** `nft` is undefined until the chain has answered. The explorer is often faster, then the seal already turns with its real edge. */
@@ -41,11 +41,11 @@ const Certificate = ({ tokenId, nft }) => {
   const { address } = useConnection();
   const { buy, buyingId } = useBuy();
   const history = useHistory(tokenId);
-  const asset = nft ?? knownBefore(tokenId); // what cannot change: name, description and picture
-  const { src, isMissing } = usePicture(asset, { isLarge: true });
+  const piece = nft ?? knownBefore(tokenId); // what cannot change: name, description and picture
+  const { src, isMissing } = usePicture(piece, { isLarge: true });
   const mint = history.data?.[0] ?? knownBefore(tokenId)?.history[0];
   const owner = nft && getAddress(nft.owner);
-  const name = asset?.name ?? '';
+  const name = piece?.name ?? '';
   const shortName = name.length > 34 ? `${name.slice(0, 32)}...` : name;
   const isMine = !!owner && !!address && getAddress(address) === owner;
 
@@ -59,8 +59,8 @@ const Certificate = ({ tokenId, nft }) => {
               hash={mint?.hash}
               picture={src}
               back={`Token ${tokenId}\n${shortName}\n${MARKETPLACE_ADDRESS}\nSCAI Mainnet`}
-              label={`The seal of ${asset?.name ?? `token ${tokenId}`}`}
-              isWaiting={(!mint && history.isPending) || (!!asset?.image && !src && !isMissing)}
+              label={`The seal of ${piece?.name ?? `piece ${tokenId}`}`}
+              isWaiting={(!mint && history.isPending) || (!!piece?.image && !src && !isMissing)}
               onSolid={setIsSolid}
               className="relative w-full h-[min(100vw,52svh)] lg:h-[min(46vw,74svh)]"
             />
@@ -73,11 +73,11 @@ const Certificate = ({ tokenId, nft }) => {
             </div>
           </div>
 
-          {asset ? (
+          {piece ? (
             <div aria-busy={!nft} className="min-w-0">
-              <p className="text-lg">Token {tokenId}</p>
-              <h1 className="mt-1 text-2xl md:text-3xl font-extrabold text-white text-balance break-words">{asset.name}</h1>
-              <p className={`mt-4 text-lg break-words max-w-2xl ${asset.isPending || asset.isFailed ? 'text-mist' : ''}`}>{asset.description}</p>
+              <p className="text-lg">Piece {tokenId}</p>
+              <h1 className="mt-1 text-2xl md:text-3xl font-extrabold text-white text-balance break-words">{piece.name}</h1>
+              <p className={`mt-4 text-lg break-words max-w-2xl ${piece.isPending || piece.isFailed ? 'text-mist' : ''}`}>{piece.description}</p>
 
               <div className="mt-8 flex items-end justify-between gap-x-6 py-6 border-y border-line max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:py-4 max-lg:bg-deep max-lg:-mx-4 max-lg:px-4">
                 <div className="min-w-0">
@@ -106,7 +106,7 @@ const Certificate = ({ tokenId, nft }) => {
                     {!mint && history.isPending && <p className="text-lg">Asking the explorer of SCAI...</p>}
                     {!mint && !history.isPending && (
                       <p className="text-lg">
-                        The explorer of SCAI did not answer or does not know this token yet. Until then the seal has a smooth edge and the history is missing.{' '}
+                        The explorer of SCAI did not answer or does not know this piece yet. Until then the seal has a smooth edge and the history is missing.{' '}
                         <button type="button" onClick={() => history.refetch()} disabled={history.isFetching} className="inline-flex items-center min-h-11 underline underline-offset-4 text-lime cursor-pointer disabled:text-mist">
                           {history.isFetching ? 'Asking again...' : 'Ask again'}
                         </button>
@@ -118,8 +118,8 @@ const Certificate = ({ tokenId, nft }) => {
             </div>
           ) : (
             <div aria-busy="true" className="min-w-0 max-lg:min-h-[48svh]">
-              <p className="text-lg">Token {tokenId}</p>
-              <Waiting what="this asset" className="mt-2 text-xl text-white" />
+              <p className="text-lg">Piece {tokenId}</p>
+              <Waiting what="this piece" className="mt-2 text-xl text-white" />
             </div>
           )}
         </div>
@@ -144,7 +144,7 @@ const Certificate = ({ tokenId, nft }) => {
   );
 };
 
-/** The page of one asset: its seal, its price, its history and its whole picture. */
+/** The page of one piece: its seal, its price, its history and its whole picture. */
 const Token = () => {
   const { id } = useParams();
   const isNumber = /^[1-9]\d{0,14}$/.test(id);

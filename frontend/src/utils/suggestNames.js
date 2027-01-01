@@ -1,4 +1,4 @@
-// Ideas for the name of an asset, from the colours of its picture. Everything happens in the browser.
+// Ideas for the name of a piece, from the colours of its picture. Everything happens in the browser.
 
 /** Shown in the empty field until there is a picture. */
 export const EXAMPLE_NAMES = ['Sunset over Vellore', 'First Rain', 'Paper Boats', 'The Last Tram', 'Salt and Light', 'Window Seat'];

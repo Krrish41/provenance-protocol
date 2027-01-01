@@ -80,7 +80,7 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
       expect(market && ipfs).toBeTruthy(); // the fixtures start the chain and the pictures
       for (const [path, name] of [['/', 'home'], ['/protocol-docs', 'docs'], ['/contact', 'contact'], ['/privacy', 'privacy'], ['/terms', 'terms'], ['/nothing', 'not-found'], ['/mint', 'mint-no-wallet'], ['/explore', 'explore-empty']]) {
         await page.goto(path);
-        await expect(path === '/explore' ? page.getByText('No items in marketplace') : page.getByRole('heading').first()).toBeVisible();
+        await expect(path === '/explore' ? page.getByText('No pieces for sale') : page.getByRole('heading').first()).toBeVisible();
         await check(page, name);
       }
       await page.goto('/');
@@ -91,7 +91,7 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
       await page.evaluate(() => window.scrollTo(0, 0));
       await menu(page);
       await check(page, 'menu-no-wallet', { fullPage: false });
-      await page.getByRole('button', { name: 'Connect Wallet' }).first().click();
+      await page.getByRole('button', { name: 'Connect wallet' }).first().click();
       await check(page, 'wallet-dialog', { fullPage: false });
       await page.getByRole('dialog').getByRole('button', { name: 'MetaMask', exact: true }).click();
       await check(page, 'wallet-dialog-install', { fullPage: false });
@@ -127,12 +127,12 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
         await page.getByRole('button', { name: 'Manage' }).nth(index).scrollIntoViewIfNeeded();
         if (isPhone) await page.getByRole('button', { name: 'Manage' }).nth(index).tap();
         else await page.getByRole('heading', { level: 3 }).nth(index).hover();
-        await expect(page.getByText('Manage Asset')).toBeVisible();
+        await expect(page.getByText('Manage piece')).toBeVisible();
         await check(page, name, { fullPage: false });
         if (isPhone) await page.getByRole('button', { name: 'Hide' }).tap(); else await page.mouse.move(0, 0);
       }
       await page.evaluate((account) => window.testWallet.changeAccount(account), market.buyer);
-      await expect(page.getByText('0 Items')).toBeVisible();
+      await expect(page.getByText('0 pieces')).toBeVisible();
       await check(page, 'dashboard-empty');
     });
 
@@ -142,7 +142,7 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
       await connectHere(page);
       await expect(page.getByText('Listing fee:')).toBeVisible();
       await check(page, 'mint-empty');
-      await page.getByLabel('Asset Name').fill('A new asset');
+      await page.getByLabel('Name', { exact: true }).fill('A new piece');
       await page.getByLabel('Description').fill(TEXT);
       await page.getByLabel('Price (SCAI)').fill('0.01');
       await page.getByLabel('Image', { exact: true }).setInputFiles(image);
@@ -162,7 +162,7 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
         };
       });
       await chain.setAutomine(false);
-      await page.getByRole('button', { name: 'Mint & List Asset' }).click();
+      await page.getByRole('button', { name: 'Mint and put up for sale' }).click();
       await expect(page.getByText('Uploading the image to IPFS.')).toBeVisible();
       await check(page, 'mint-uploading');
       await expect.poll(() => !!finishUpload).toBe(true);
@@ -173,7 +173,7 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
       await expect(page.getByText('Waiting for the network to confirm.')).toBeVisible();
       await check(page, 'mint-confirming');
       await chain.mine({ blocks: 1 });
-      await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+      await expect(page.getByText('Your piece is for sale')).toBeVisible();
       await check(page, 'mint-success');
       expect(ipfs.uploads).toBe(1);
 

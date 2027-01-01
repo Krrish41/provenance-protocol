@@ -54,6 +54,6 @@ export async function fetchHistory(tokenId) {
   // The events of the marketplace have the token in the first place, transfers have it in the third.
   const records = await within(15_000, Promise.all([find('topic1'), find('topic3')]));
   const history = readHistory(records.flat());
-  if (history[0]?.kind !== 'minted') throw new Error('The explorer does not know this token yet');
+  if (history[0]?.kind !== 'minted') throw new Error('The explorer does not know this piece yet');
   return history;
 }

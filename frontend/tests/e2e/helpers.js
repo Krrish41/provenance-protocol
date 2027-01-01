@@ -184,7 +184,7 @@ export const addWallet = (page, account, options = {}) =>
   page.addInitScript(installWallet, { rpc: RPC, account, chainId: 34, ...options });
 
 export async function connect(page) {
-  await page.getByRole('button', { name: 'Connect Wallet' }).first().click();
+  await page.getByRole('button', { name: 'Connect wallet' }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'MetaMask', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 }

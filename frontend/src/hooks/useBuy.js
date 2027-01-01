@@ -3,7 +3,7 @@ import { parseEther } from 'viem';
 import toast from 'react-hot-toast';
 import { useTransaction } from './useTransaction';
 
-/** Buys one asset at a time. `buyingId` is the token that is being bought, or null. */
+/** Buys one piece at a time. `buyingId` is the token that is being bought, or null. */
 export function useBuy() {
   const runTransaction = useTransaction();
   const [buyingId, setBuyingId] = useState(null);

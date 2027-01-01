@@ -7,7 +7,7 @@ import { useBuy } from '../hooks/useBuy';
 import { useMarketCount, useMarketNfts } from '../hooks/useMarket';
 import { formatPrice } from '../utils/format';
 
-/** The newest asset, large, at the entrance of the gallery. */
+/** The newest piece, large, at the entrance of the gallery. */
 const Featured = ({ nft, isBuying, onBuy }) => (
   <article className="grid md:grid-cols-[1.15fr_1fr] items-center gap-x-14 gap-y-8 md:pb-40">
     <Showpiece nft={nft} />
@@ -42,17 +42,17 @@ const Explore = () => {
     <div className="flex-grow overflow-clip bg-[radial-gradient(70rem_40rem_at_28%_24rem,#1f5a5a,transparent)]">
       <div className="page pt-10 md:pt-16 pb-24">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-10 md:mb-14">
-          <h1 className="display text-white">Explore Market</h1>
-          {count > 0 && <p className="text-lg text-silver">{count} {count === 1 ? 'Asset' : 'Assets'} Found</p>}
+          <h1 className="display text-white">Gallery</h1>
+          {count > 0 && <p className="text-lg text-silver">{count} {count === 1 ? 'piece' : 'pieces'} for sale</p>}
         </div>
 
         <NFTList
           list={market}
           empty={(
             <div className="py-16 max-w-xl">
-              <p className="text-2xl font-bold text-white">No items in marketplace</p>
+              <p className="text-2xl font-bold text-white">No pieces for sale</p>
               <p className="mt-3 text-lg">Everything here has been sold or taken back. An image that you mint appears here.</p>
-              <Link to="/mint" className="btn-main mt-7">Mint an image</Link>
+              <Link to="/mint" className="btn-main mt-7">Mint a piece</Link>
             </div>
           )}
           renderList={([first, ...others]) => (

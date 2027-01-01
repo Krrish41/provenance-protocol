@@ -27,9 +27,9 @@ test('every page opens, also an unknown one', async ({ page, market, ipfs }) => 
   await market.mint(market.seller, ipfs.addNft('Visible'));
   const pages = {
     '/': 'True Digital Provenance.',
-    '/explore': 'Explore Market',
-    '/protocol-docs': 'Protocol Architecture',
-    '/contact': 'Contact & Support',
+    '/explore': 'Gallery',
+    '/protocol-docs': 'Architecture',
+    '/contact': 'Contact',
     '/privacy': 'Privacy Policy',
     '/terms': 'Terms of Service',
     '/no-such-page': 'Page not found',
@@ -40,7 +40,7 @@ test('every page opens, also an unknown one', async ({ page, market, ipfs }) => 
   }
   for (const path of ['/mint', '/my-provenance']) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connect your wallet' })).toBeVisible();
   }
 });
 
@@ -52,7 +52,7 @@ test('the page of a token tells its story from the mint to the owner', async ({ 
   await market.send(market.buyer, 'transferFrom', [market.buyer, market.other, 1n]);
 
   await page.goto('/explore');
-  await expect(page.getByText('No items in marketplace')).toBeVisible();
+  await expect(page.getByText('No pieces for sale')).toBeVisible();
   await page.goto('/token/1');
   await expect(page.getByRole('heading', { level: 1, name: 'Well travelled' })).toBeVisible();
   await expect(page.getByText('Not for sale', { exact: true })).toBeVisible();
@@ -81,7 +81,7 @@ test('a token can be bought on its page while the explorer is down', async ({ pa
   explorer.isDown = true;
   await page.reload();
   await expect(page.getByText(/The explorer of SCAI did not answer/)).toBeVisible();
-  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
   await expect(page.getByText('Purchase successful!')).toBeVisible();
   await expect(page.getByText('That is you')).toBeVisible();
   await expect(page.getByText('Not for sale', { exact: true })).toBeVisible();
@@ -91,13 +91,13 @@ test('a token that does not exist is not mixed up with a network failure', async
   await market.mint(market.seller, ipfs.addNft('The only one'));
   for (const id of ['2', '0', 'abc', '99999999999999999999']) {
     await page.goto(`/token/${id}`);
-    await expect(page.getByRole('heading', { name: 'There is no such token' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'There is no such piece' })).toBeVisible();
   }
   await page.route(`${RPC}/**`, (route) => route.abort());
   await page.goto('/token/1');
   await expect(page.getByText('Could not reach the SCAI network')).toBeVisible({ timeout: 15_000 });
   await page.unroute(`${RPC}/**`);
-  await page.getByRole('button', { name: 'Try Again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'The only one' })).toBeVisible();
 });
 
@@ -143,10 +143,10 @@ test('a network failure is shown as a failure, not as an empty market', async ({
   await page.route(`${RPC}/**`, (route) => route.abort());
   await page.goto('/explore');
   await expect(page.getByText('Could not reach the SCAI network')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('No items in marketplace')).toHaveCount(0);
+  await expect(page.getByText('No pieces for sale')).toHaveCount(0);
 
   await page.unroute(`${RPC}/**`);
-  await page.getByRole('button', { name: 'Try Again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: 'Back again' })).toBeVisible();
 });
 
@@ -165,7 +165,7 @@ test('a slow network is announced, and the list still arrives', async ({ page, m
   });
   await page.goto('/explore');
   await expect(page.getByText('The SCAI network is slow at the moment. Still loading...')).toBeVisible({ timeout: 8000 });
-  await expect(page.getByText('No items in marketplace')).toHaveCount(0);
+  await expect(page.getByText('No pieces for sale')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Worth the wait' })).toBeVisible({ timeout: 10_000 });
 });
 
@@ -179,8 +179,8 @@ test('strange or missing metadata does not break the page', async ({ page, marke
 
   await page.goto('/explore');
   await expect(page.getByRole('heading', { name: 'Healthy' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Asset #1' })).toBeVisible();
-  await expect(page.getByText('The details of this asset could not be loaded.')).toHaveCount(3);
+  await expect(page.getByRole('heading', { name: 'Piece #1' })).toBeVisible();
+  await expect(page.getByText('The details of this piece could not be loaded.')).toHaveCount(3);
   await expect(page.getByRole('heading', { name: '<img src=x onerror=alert(1)>' })).toBeVisible();
   await expect(page.getByText('Image not available')).toHaveCount(5);
 });
@@ -231,7 +231,7 @@ test('a wallet on another network is offered to switch', async ({ page, market, 
 
   await buttons.last().click();
   await expect(page.getByText('Switched to SCAI Mainnet!')).toBeVisible();
-  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
   await expect(page.getByText('Purchase successful!')).toBeVisible();
 });
 
@@ -242,7 +242,7 @@ test('a wallet that does not know SCAI gets the network added', async ({ page, m
   await connect(page);
   await page.getByRole('button', { name: 'Switch to SCAI' }).last().click();
   await expect(page.getByText('Switched to SCAI Mainnet!')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Buy Asset' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Buy', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => window.testWallet.addedChain)).toMatchObject({
     chainId: '0x22',
     chainName: 'SCAI Mainnet',
@@ -262,7 +262,7 @@ test('MetaMask is found when another wallet has taken window.ethereum', async ({
 test('a wallet that does not announce itself can be used as well', async ({ page, market }) => {
   await addWallet(page, market.buyer);
   await page.goto('/my-provenance');
-  await page.getByRole('button', { name: 'Connect Wallet' }).first().click();
+  await page.getByRole('button', { name: 'Connect wallet' }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Browser Wallet' }).click();
   await expect(page.getByText('CONNECTED AS')).toBeVisible();
 });
@@ -272,15 +272,15 @@ test('the page follows the wallet when the account changes', async ({ page, mark
   await addWallet(page, market.buyer, { rdns: 'io.metamask' });
   await page.goto('/my-provenance');
   await connect(page);
-  await expect(page.getByText('0 Items')).toBeVisible();
+  await expect(page.getByText('0 pieces')).toBeVisible();
   await page.evaluate((account) => window.testWallet.changeAccount(account), market.seller);
   await expect(page.getByRole('heading', { name: 'Of the seller' })).toBeVisible();
-  await expect(page.getByText('1 Item', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 piece', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Wallet', exact: true }).click();
   await expect(page.getByText(/^\d+\.\d\d SCAI$/)).toBeVisible();
   await page.getByRole('button', { name: 'Disconnect' }).click();
-  await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Connect your wallet' })).toBeVisible();
 });
 
 for (const rdns of ['io.metamask', undefined]) {
@@ -296,7 +296,7 @@ for (const rdns of ['io.metamask', undefined]) {
       await page.getByRole('button', { name: 'Disconnect' }).click();
       await page.reload();
       await page.waitForTimeout(700);
-      await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Connect your wallet' })).toBeVisible();
       await connect(page);
     }
   });
@@ -306,7 +306,7 @@ test('a rejected connection shows the reason, and the next try works', async ({ 
   await addWallet(page, market.buyer);
   await page.goto('/my-provenance');
   await page.evaluate(() => { window.testWallet.rejectNext = true; });
-  await page.getByRole('button', { name: 'Connect Wallet' }).first().click();
+  await page.getByRole('button', { name: 'Connect wallet' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'MetaMask', exact: true }).click();
   await expect(dialog.getByText('You rejected the request in your wallet.')).toBeVisible();
@@ -316,7 +316,7 @@ test('a rejected connection shows the reason, and the next try works', async ({ 
 
 test('without a wallet, the dialog offers to install one and closes with Escape', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Connect Wallet' }).click();
+  await page.getByRole('button', { name: 'Connect wallet' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Rainbow' }).click();
   await expect(dialog.getByRole('link', { name: 'Install Rainbow' })).toHaveAttribute('href', 'https://rainbow.me/download');
@@ -338,39 +338,39 @@ test('connecting, buying and listing work with the keyboard alone', async ({ pag
   await page.goto('/explore');
   await expect(page.getByRole('heading', { name: 'Without a mouse' })).toBeVisible();
 
-  await press('Connect Wallet');
+  await press('Connect wallet');
   await press('MetaMask');
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.getByRole('link', { name: 'Without a mouse' }).focus(); // not with Tab, because Safari skips links
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Without a mouse' })).toBeVisible();
-  await press('Buy Asset');
+  await press('Buy');
   await expect(page.getByText('Purchase successful!')).toBeVisible();
 
   await page.getByRole('link', { name: 'Dashboard' }).first().focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('In Wallet')).toBeVisible();
+  await expect(page.getByText('In wallet')).toBeVisible();
   await press('Manage');
   // The panel opens above the button.
   while (await page.evaluate(() => document.activeElement.tagName !== 'INPUT')) await page.keyboard.press('Shift+Tab');
   await page.keyboard.type('2.5');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Asset listed!')).toBeVisible();
+  await expect(page.getByText('Your piece is for sale.')).toBeVisible();
   expect(await market.read('listings', [1n])).toEqual([market.buyer, parseEther('2.5')]);
 });
 
 test.describe('on a phone', () => {
   test.use(IPHONE);
 
-  test('an asset is minted and bought by touch', async ({ page, context, market, ipfs }) => {
+  test('a piece is minted and bought by touch', async ({ page, context, market, ipfs }) => {
     await addWallet(page, market.seller);
     await page.goto('/mint');
-    await page.getByLabel('Asset Name').fill('From my phone');
+    await page.getByLabel('Name', { exact: true }).fill('From my phone');
     await page.getByLabel('Description').fill('Taken today');
     await page.getByLabel('Price (SCAI)').fill('0.5');
     await page.getByLabel('Image', { exact: true }).setInputFiles(image);
-    await page.getByRole('button', { name: 'Mint & List Asset' }).tap();
-    await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+    await page.getByRole('button', { name: 'Mint and put up for sale' }).tap();
+    await expect(page.getByText('Your piece is for sale')).toBeVisible();
     expect(ipfs.uploads).toBe(1);
 
     const buyerPage = await context.newPage();
@@ -378,8 +378,8 @@ test.describe('on a phone', () => {
     await buyerPage.goto('/explore');
     await buyerPage.getByRole('link', { name: 'From my phone' }).tap();
     await expect(buyerPage).toHaveURL(/\/token\/1$/);
-    await expect(buyerPage.getByRole('button', { name: 'Buy Asset' })).toBeInViewport({ ratio: 1 });
-    await buyerPage.getByRole('button', { name: 'Buy Asset' }).tap();
+    await expect(buyerPage.getByRole('button', { name: 'Buy', exact: true })).toBeInViewport({ ratio: 1 });
+    await buyerPage.getByRole('button', { name: 'Buy', exact: true }).tap();
     await expect(buyerPage.getByText('Purchase successful!')).toBeVisible();
     await expect(buyerPage.getByText('That is you')).toBeVisible();
     expect(await market.read('ownerOf', [1n])).toBe(market.buyer);
@@ -392,32 +392,32 @@ test.describe('on a phone', () => {
 
     await page.getByRole('button', { name: 'Toggle Menu' }).tap();
     await page.getByRole('button', { name: 'Disconnect' }).tap();
-    await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connect your wallet' })).toBeVisible();
     await page.waitForTimeout(700);
-    await expect(page.getByRole('heading', { name: 'Connect Your Wallet' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connect your wallet' })).toBeVisible();
   });
 
   test('an ordinary browser gets a link that opens the wallet app', async ({ page }) => {
     await page.goto('/mint');
-    await page.getByRole('button', { name: 'Connect Wallet' }).tap();
+    await page.getByRole('button', { name: 'Connect wallet' }).tap();
     await page.getByRole('dialog').getByRole('button', { name: 'MetaMask', exact: true }).tap();
-    await expect(page.getByRole('link', { name: 'Open MetaMask App' }))
+    await expect(page.getByRole('link', { name: 'Open the MetaMask app' }))
       .toHaveAttribute('href', 'https://metamask.app.link/dapp/127.0.0.1:5202/mint');
   });
 
-  test('assets can be managed by touch', async ({ page, market, ipfs }) => {
+  test('pieces can be managed by touch', async ({ page, market, ipfs }) => {
     await market.mint(market.seller, ipfs.addNft('Pocket art'));
     await addWallet(page, market.seller);
     await page.goto('/my-provenance');
     await page.getByRole('button', { name: 'Manage' }).tap();
     await page.getByRole('button', { name: 'Hide' }).tap();
-    await expect(page.getByRole('button', { name: 'Delist Asset' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Take off the market' })).toBeHidden();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Manage' }).tap();
-    await page.getByRole('button', { name: 'Delist Asset' }).tap();
-    await expect(page.getByText('Listing removed!')).toBeVisible();
-    await expect(page.getByText('In Wallet')).toBeVisible();
+    await page.getByRole('button', { name: 'Take off the market' }).tap();
+    await expect(page.getByText('Your piece is off the market.')).toBeVisible();
+    await expect(page.getByText('In wallet')).toBeVisible();
   });
 
   test('no page is wider than the screen', async ({ page, market, ipfs }) => {

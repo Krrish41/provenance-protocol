@@ -4,10 +4,10 @@ export const NETWORK_PROBLEM = 'The SCAI network did not answer. Please try agai
 const CONTRACT_ERRORS = {
   PriceMustBeGreaterThanZero: 'The price must be greater than 0.',
   PriceMustBeEqualToListingPrice: 'The listing fee has just changed. Please try again.',
-  PleaseSubmitAskingPrice: 'The price of this asset has changed. Please try again.',
-  CannotBuyOwnItem: 'This is your own listing. To get the asset back, delist it in the dashboard.',
-  NotItemOwner: 'This asset does not belong to the connected wallet.',
-  ItemNotListed: 'This asset is no longer for sale.',
+  PleaseSubmitAskingPrice: 'The price of this piece has changed. Please try again.',
+  CannotBuyOwnItem: 'This is your own piece. To get it back, take it off the market in the dashboard.',
+  NotItemOwner: 'This piece does not belong to the connected wallet.',
+  ItemNotListed: 'This piece is no longer for sale.',
   InvalidTokenURI: 'Name and description are too long. Please shorten them.',
 };
 

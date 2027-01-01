@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useInView } from '../../hooks/useInView';
 import { usePicture } from '../../hooks/usePicture';
 
-/** The picture of an asset. It is loaded when it is about to scroll into view. */
+/** The picture of a piece. It is loaded when it is about to scroll into view. */
 const NFTImage = ({ nft, isLarge, className }) => {
   const boxRef = useRef(null);
   const isNear = useInView(boxRef, '300px');

@@ -9,7 +9,7 @@ const text = (value, fallback) => (typeof value === 'string' && value.trim()) ||
 export function readMetadata(json, tokenId) {
   if (!json || typeof json !== 'object') throw new Error('The metadata is not a JSON object');
   return {
-    name: text(json.name, `Asset #${tokenId}`),
+    name: text(json.name, `Piece #${tokenId}`),
     description: text(json.description, 'No description provided.'),
     image: text(json.image, '') || text(json.imageURL, ''),
   };

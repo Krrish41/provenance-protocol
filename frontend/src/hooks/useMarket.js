@@ -27,8 +27,8 @@ function useDetails(items) {
       const isFailed = !!details?.isFailed || (!details && results[index].isError);
       return {
         ...item,
-        name: details?.name ?? `Asset #${item.tokenId}`,
-        description: details?.description ?? (isFailed ? 'The details of this asset could not be loaded.' : 'Loading details...'),
+        name: details?.name ?? `Piece #${item.tokenId}`,
+        description: details?.description ?? (isFailed ? 'The details of this piece could not be loaded.' : 'Loading details...'),
         image: details?.image ?? '',
         isPending: !details && !isFailed,
         isFailed,
@@ -68,7 +68,7 @@ export function useHeldNfts(account) {
   return useNfts(marketKey('held', account), (before) => fetchHeldPage(config, account, before));
 }
 
-/** One asset. `nft` is null if there is no token with this number. */
+/** One piece. `nft` is null if there is no token with this number. */
 export function useNft(tokenId) {
   const config = useConfig();
   const queryClient = useQueryClient();
@@ -85,18 +85,18 @@ export function useNft(tokenId) {
   return { nft: data === null ? null : nft, isPending, isError, refetch };
 }
 
-/** What has happened to an asset since its mint, oldest first. */
+/** What has happened to a piece since its mint, oldest first. */
 export function useHistory(tokenId) {
   return useQuery({ queryKey: marketKey('history', tokenId), queryFn: () => fetchHistory(tokenId), staleTime: FRESH_FOR, retry: 1 });
 }
 
-/** How many assets are for sale, or undefined while that is unknown. */
+/** How many pieces are for sale, or undefined while that is unknown. */
 export function useMarketCount() {
   const config = useConfig();
   return useQuery({ queryKey: marketKey('count'), queryFn: () => fetchMarketCount(config), staleTime: FRESH_FOR }).data;
 }
 
-/** How many assets a wallet has, listed or not, or undefined while that is unknown. */
+/** How many pieces a wallet has, listed or not, or undefined while that is unknown. */
 export function useAccountCount(account) {
   const config = useConfig();
   return useQuery({

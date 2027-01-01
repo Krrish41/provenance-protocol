@@ -12,7 +12,7 @@ import { shorten } from '../../utils/format';
 import { disconnectAll } from '../../utils/wagmi';
 
 const LINKS = [
-  { name: 'Explore', path: '/explore' },
+  { name: 'Gallery', path: '/explore' },
   { name: 'Mint', path: '/mint' },
   { name: 'Dashboard', path: '/my-provenance' },
   { name: 'Architecture', path: '/protocol-docs' },
@@ -123,7 +123,7 @@ const Navbar = () => {
                   )}
                 </>
               ) : (
-                <button type="button" onClick={openWalletModal} className="btn">Connect Wallet</button>
+                <button type="button" onClick={openWalletModal} className="btn">Connect wallet</button>
               )}
             </div>
 
@@ -158,7 +158,7 @@ const Navbar = () => {
               {isConnected ? (
                 <Account address={address} balance={balance} onDisconnect={disconnect} />
               ) : (
-                <button type="button" onClick={() => { openWalletModal(); closeMenu(); }} className="btn-main w-full">Connect Wallet</button>
+                <button type="button" onClick={() => { openWalletModal(); closeMenu(); }} className="btn-main w-full">Connect wallet</button>
               )}
             </div>
           </div>

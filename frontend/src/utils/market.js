@@ -21,7 +21,7 @@ function toItem({ tokenId, seller, holder, price, uri }) {
   const isListed = seller !== zeroAddress;
   return {
     tokenId: Number(tokenId),
-    // While an asset is listed, the contract holds it for the seller.
+    // While a piece is listed, the contract holds it for the seller.
     owner: (isListed ? seller : holder).toLowerCase(),
     isListed,
     price: formatEther(price),

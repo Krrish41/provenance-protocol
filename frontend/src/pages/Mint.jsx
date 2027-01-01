@@ -191,40 +191,40 @@ const Mint = () => {
   };
 
   if (!isConnected) {
-    return <ConnectPrompt>You need a wallet to mint an NFT and to receive the money when it is sold.</ConnectPrompt>;
+    return <ConnectPrompt>You need a wallet to mint a piece and to receive the money when it is sold.</ConnectPrompt>;
   }
 
   const isWorking = !!step;
-  const buttonText = step?.button ?? (chainId === SCAI_CHAIN_ID ? 'Mint & List Asset' : 'Switch to SCAI & Mint');
+  const buttonText = step?.button ?? (chainId === SCAI_CHAIN_ID ? 'Mint and put up for sale' : 'Switch to SCAI and mint');
 
   return (
     <div className="flex-grow bg-[radial-gradient(60rem_44rem_at_78%_22rem,#246464,transparent)]">
       <div className="page grid lg:grid-cols-[1fr_1.05fr] gap-x-16 gap-y-8 pt-10 md:pt-14 pb-20">
         <div className="min-w-0">
-          <h1 className="display text-white">{minted ? 'Asset Minted' : 'Mint New Asset'}</h1>
+          <h1 className="display text-white">{minted ? 'Minted' : 'Mint'}</h1>
 
           {minted ? (
             <div className="mt-8 md:mt-10">
               <h2 className="flex items-center gap-3 text-xl md:text-2xl font-bold text-good">
-                <CheckCircle2 size={32} className="shrink-0" /> Your NFT Is for Sale
+                <CheckCircle2 size={32} className="shrink-0" /> Your piece is for sale
               </h2>
               <p className="mt-4 text-lg break-words">
-                <strong className="text-white">{minted.name}</strong> is token {minted.tokenId}, listed at <strong className="text-white">{minted.price} SCAI</strong>. The hash of the mint is now the edge of its seal.
+                <strong className="text-white">{minted.name}</strong> is piece {minted.tokenId}, for sale at <strong className="text-white">{minted.price} SCAI</strong>. The hash of the mint is now the edge of its seal.
               </p>
               <div className="mt-7 py-5 border-y border-line">
-                <h3 className="text-base">Transaction Hash</h3>
+                <h3 className="text-base">Transaction of the mint</h3>
                 <Hash hash={txHash} isShort />
               </div>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to={`/token/${minted.tokenId}`} className="btn-main max-sm:w-full">See its page</Link>
-                <Link to="/my-provenance" className="btn max-sm:flex-1">View in Dashboard</Link>
-                <button type="button" onClick={reset} className="btn max-sm:flex-1">Mint Another</button>
+                <Link to="/my-provenance" className="btn max-sm:flex-1">Go to the dashboard</Link>
+                <button type="button" onClick={reset} className="btn max-sm:flex-1">Mint another piece</button>
               </div>
             </div>
           ) : (
             <form noValidate onSubmit={handleSubmit} className="mt-8 md:mt-10 space-y-6 max-w-2xl">
               <div>
-                <Label htmlFor="mint-name">Asset Name</Label>
+                <Label htmlFor="mint-name">Name</Label>
                 <input id="mint-name" disabled={isWorking} maxLength={120} placeholder={ideas[0] ?? exampleName} className="field" onChange={setField('name')} value={form.name} />
                 {!isWorking && ideas.length > 0 && (!form.name || ideas.includes(form.name)) && (
                   <NameIdeas key={imageUrl} names={ideas} onChoose={(name) => setForm({ ...form, name })} />
@@ -263,7 +263,7 @@ const Mint = () => {
                   <span className="block mb-2 text-base font-semibold text-white">Image</span>
                   <label className={`field flex items-center gap-3 !border-dashed focus-within:!border-lime ${isWorking ? 'cursor-not-allowed text-mist' : 'cursor-pointer hover:!border-lime'}`}>
                     <ImagePlus size={20} className="shrink-0 text-lime" />
-                    <span className="truncate">{isPreparing ? 'Preparing Image...' : image?.file.name ?? 'Select Image'}</span>
+                    <span className="truncate">{isPreparing ? 'Preparing the image...' : image?.file.name ?? 'Choose an image'}</span>
                     <input disabled={isWorking} type="file" accept={IMAGE_TYPES.join(',')} aria-label="Image" className="sr-only" onChange={handleFile} />
                   </label>
                 </div>
@@ -271,7 +271,7 @@ const Mint = () => {
 
               <p className="text-base">
                 {listingFee !== undefined && <>Listing fee: <strong className="text-white">{formatEther(listingFee)} SCAI</strong> plus the network fee. </>}
-                The price goes to you in full when the asset is sold.
+                The price goes to you in full when the piece is sold.
               </p>
 
               <button type="submit" disabled={isWorking || isPreparing} className="btn-main relative overflow-hidden w-full !min-h-14 !text-lg">
@@ -288,7 +288,7 @@ const Mint = () => {
                   </p>
                 )}
                 {step === STEPS.CONFIRMING && (
-                  <a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 text-lime underline underline-offset-4">View on Explorer</a>
+                  <a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 text-lime underline underline-offset-4">See the transaction</a>
                 )}
                 {!isWorking && txHash && (
                   <p className="text-bad">

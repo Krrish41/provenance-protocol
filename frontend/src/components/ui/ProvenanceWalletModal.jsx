@@ -149,7 +149,7 @@ const WalletDialog = ({ onClose }) => {
             <View title={`Open this page in ${selected.name}`}>
               <p>On a phone, the site has to run in the browser of the wallet app.</p>
               {/* Opens this page inside the wallet app's own browser */}
-              <a href={links.open + window.location.host + window.location.pathname} className="btn-main w-full">Open {selected.name} App</a>
+              <a href={links.open + window.location.host + window.location.pathname} className="btn-main w-full">Open the {selected.name} app</a>
               <a href={links.download} target="_blank" rel="noreferrer" className="btn w-full">Get {selected.name}</a>
             </View>
           )}

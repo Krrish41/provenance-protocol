@@ -24,7 +24,7 @@ const linePath = (count) => Array.from({ length: count }, (_, index) => {
   return `C${sideOf(index - 1)} ${from + STEP * 0.62} ${x} ${y - STEP * 0.62} ${x} ${y}`;
 }).join('');
 
-/** What has happened to an asset, as one line from the mint to the present owner. The line grows with the scrolling. */
+/** What has happened to a piece, as one line from the mint to the present owner. The line grows with the scrolling. */
 const HistoryLine = ({ events, owner, isListed, price }) => {
   const box = useRef(null);
   const line = useRef(null);

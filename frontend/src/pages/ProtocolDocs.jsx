@@ -7,7 +7,7 @@ const SECTIONS = [
     title: 'How it works',
     children: (
       <>
-        <p>When you mint an image, the image is stored on IPFS. Its name, its description and the address of the image are stored in the token itself.</p>
+        <p>Each piece in the gallery is an NFT, a token on SCAI Mainnet. When you mint one, the image is stored on IPFS. Its name, its description and the address of the image are stored in the token itself.</p>
         <p>While a token is for sale, the contract holds it. When a buyer pays the asking price, the payment goes to the seller and the token to the buyer, in the same transaction. The protocol earns a fixed fee per listing and takes nothing from the sale.</p>
       </>
     ),
@@ -56,6 +56,6 @@ const SECTIONS = [
   },
 ];
 
-const ProtocolDocs = () => <TextPage title="Protocol Architecture" sections={SECTIONS} />;
+const ProtocolDocs = () => <TextPage title="Architecture" sections={SECTIONS} />;
 
 export default ProtocolDocs;

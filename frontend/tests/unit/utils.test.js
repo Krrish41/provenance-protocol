@@ -136,7 +136,7 @@ describe('prices', () => {
 describe('metadata of unknown origin', () => {
   it('replaces fields that are missing or not text', () => {
     expect(readMetadata({ name: { evil: true }, description: ['x'], image: 5 }, 7)).toEqual({
-      name: 'Asset #7', description: 'No description provided.', image: '',
+      name: 'Piece #7', description: 'No description provided.', image: '',
     });
   });
 

@@ -3,14 +3,14 @@ import toast from 'react-hot-toast';
 import { useWalletModal } from '../context/useWalletModal';
 import { ensureSCAINetwork, SCAI_CHAIN_ID } from '../utils/chain';
 
-/** What the main button of an asset says and does for the connected wallet. */
+/** What the main button of a piece says and does for the connected wallet. */
 export function useBuyButton(nft, onBuy) {
   const { address, isConnected, chainId } = useConnection();
   const { mutateAsync: switchChain } = useSwitchChain();
   const { openWalletModal } = useWalletModal();
 
-  if (!isConnected) return { text: 'Connect Wallet', action: openWalletModal };
-  if (nft.owner === address.toLowerCase()) return { text: 'Owned by You', disabled: true };
+  if (!isConnected) return { text: 'Connect wallet', action: openWalletModal };
+  if (nft.owner === address.toLowerCase()) return { text: 'Owned by you', disabled: true };
 
   if (chainId !== SCAI_CHAIN_ID) {
     return {
@@ -27,5 +27,5 @@ export function useBuyButton(nft, onBuy) {
     };
   }
 
-  return { text: 'Buy Asset', action: () => onBuy(nft) };
+  return { text: 'Buy', action: () => onBuy(nft) };
 }

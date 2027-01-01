@@ -6,7 +6,7 @@ import { addWallet, chain, connect, expect, FEE, image, test } from './helpers.j
 const readDetails = (uri) => JSON.parse(Buffer.from(uri.split(',')[1], 'base64').toString('utf8'));
 
 async function fillMintForm(page, { name = 'First Light', description = 'A test picture', price = '1.5', file = image } = {}) {
-  await page.getByLabel('Asset Name').fill(name);
+  await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('Description').fill(description);
   await page.getByLabel('Price (SCAI)').fill(price);
   await page.getByLabel('Image', { exact: true }).setInputFiles(file);
@@ -24,14 +24,14 @@ async function openPanel(page, name) {
   const heading = page.getByRole('heading', { name });
   await heading.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' })); // clear of the fixed menu bar
   await heading.hover();
-  await page.getByText('Manage Asset').evaluate((title) => Promise.all(title.closest('.animate-slide').getAnimations().map(({ finished }) => finished)));
+  await page.getByText('Manage piece').evaluate((title) => Promise.all(title.closest('.animate-slide').getAnimations().map(({ finished }) => finished)));
 }
 
-const submit = (page) => page.getByRole('button', { name: 'Mint & List Asset' }).click();
+const submit = (page) => page.getByRole('button', { name: 'Mint and put up for sale' }).click();
 
 test('the form suggests names from the colours of the picture', async ({ page, market }) => {
   await openMintForm(page, market.seller);
-  const name = page.getByLabel('Asset Name');
+  const name = page.getByLabel('Name', { exact: true });
   const example = await name.getAttribute('placeholder');
   await expect(name).not.toHaveAttribute('placeholder', example); // it changes by itself
   await page.getByLabel('Image', { exact: true }).setInputFiles(image);
@@ -54,7 +54,7 @@ test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, b
   await expect(page.getByText('Listing fee: 0.025 SCAI')).toBeVisible();
   await fillMintForm(page, { name: 'First Light 🌅' });
   await submit(page);
-  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+  await expect(page.getByText('Your piece is for sale')).toBeVisible();
 
   // The hash can be copied. The clipboard is replaced, because not every test browser allows it.
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } }));
@@ -71,41 +71,41 @@ test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, b
   if (browserName !== 'webkit') expect(ipfs.files.get(details.image.slice(7)).body).toEqual(image.buffer);
   expect(ipfs.uploads).toBe(1);
 
-  // The new asset shows up without a reload, and its own seller cannot buy it.
-  await page.getByRole('link', { name: 'Explore' }).first().click();
+  // The new piece shows up without a reload, and its own seller cannot buy it.
+  await page.getByRole('link', { name: 'Gallery' }).first().click();
   await expect(page.getByRole('heading', { name: 'First Light 🌅' })).toBeVisible();
-  await expect(page.getByText('1 Asset Found')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Owned by You' })).toBeDisabled();
+  await expect(page.getByText('1 piece for sale')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Owned by you' })).toBeDisabled();
 
   const buyerPage = await context.newPage();
   await addWallet(buyerPage, market.buyer);
   await buyerPage.goto('/explore'); // same browser profile: this tab reconnects by itself, now as the buyer
   const before = await chain.getBalance({ address: market.seller });
-  await buyerPage.getByRole('button', { name: 'Buy Asset' }).click();
+  await buyerPage.getByRole('button', { name: 'Buy', exact: true }).click();
   await expect(buyerPage.getByText('Purchase successful!')).toBeVisible();
-  await expect(buyerPage.getByText('No items in marketplace')).toBeVisible();
+  await expect(buyerPage.getByText('No pieces for sale')).toBeVisible();
   expect(await chain.getBalance({ address: market.seller }) - before).toBe(parseEther('1.5'));
   expect(await market.read('ownerOf', [1n])).toBe(market.buyer);
 
   await buyerPage.getByRole('link', { name: 'Dashboard' }).first().click();
-  await expect(buyerPage.getByText('In Wallet')).toBeVisible();
+  await expect(buyerPage.getByText('In wallet')).toBeVisible();
   await expect(buyerPage.getByText('Not for sale', { exact: true })).toBeVisible();
-  await expect(buyerPage.getByText('1 Item', { exact: true })).toBeVisible();
+  await expect(buyerPage.getByText('1 piece', { exact: true })).toBeVisible();
   await openPanel(buyerPage, 'First Light 🌅');
   await buyerPage.getByLabel('New price in SCAI').fill('0');
-  await buyerPage.getByRole('button', { name: 'List & Sell' }).click();
+  await buyerPage.getByRole('button', { name: 'Put up for sale' }).click();
   await expect(buyerPage.getByText('Enter a valid price')).toBeVisible();
   await buyerPage.getByLabel('New price in SCAI').fill('3');
-  await buyerPage.getByRole('button', { name: 'List & Sell' }).click();
-  await expect(buyerPage.getByText('Asset listed!')).toBeVisible();
-  await expect(buyerPage.getByText('Active Listing', { exact: true })).toBeVisible();
+  await buyerPage.getByRole('button', { name: 'Put up for sale' }).click();
+  await expect(buyerPage.getByText('Your piece is for sale.')).toBeVisible();
+  await expect(buyerPage.getByRole('article').getByText('For sale', { exact: true })).toBeVisible();
   expect(await market.read('listings', [1n])).toEqual([market.buyer, parseEther('3')]);
 
   await buyerPage.mouse.move(0, 0);
   await openPanel(buyerPage, 'First Light 🌅');
-  await buyerPage.getByRole('button', { name: 'Delist Asset' }).click();
-  await expect(buyerPage.getByText('Listing removed!')).toBeVisible();
-  await expect(buyerPage.getByText('In Wallet')).toBeVisible();
+  await buyerPage.getByRole('button', { name: 'Take off the market' }).click();
+  await expect(buyerPage.getByText('Your piece is off the market.')).toBeVisible();
+  await expect(buyerPage.getByText('In wallet')).toBeVisible();
   expect(await market.read('ownerOf', [1n])).toBe(market.buyer);
 });
 
@@ -116,7 +116,7 @@ test('a price with a comma is paid to the last digit', async ({ page, market, ip
   await connect(page);
   await expect(page.getByText('1,234.5 SCAI')).toBeVisible();
   const before = await chain.getBalance({ address: market.seller });
-  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
   await expect(page.getByText('Purchase successful!')).toBeVisible();
   expect(await chain.getBalance({ address: market.seller }) - before).toBe(parseEther('1234.5'));
 });
@@ -126,12 +126,12 @@ test('explains when somebody else was faster', async ({ page, market, ipfs }) =>
   await addWallet(page, market.buyer);
   await page.goto('/explore');
   await connect(page);
-  await expect(page.getByRole('button', { name: 'Buy Asset' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buy', exact: true })).toBeVisible();
 
   await market.send(market.other, 'createMarketSale', [1n], parseEther('1'));
-  await page.getByRole('button', { name: 'Buy Asset' }).click();
-  await expect(page.getByText('This asset is no longer for sale.')).toBeVisible();
-  await expect(page.getByText('No items in marketplace')).toBeVisible();
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
+  await expect(page.getByText('This piece is no longer for sale.')).toBeVisible();
+  await expect(page.getByText('No pieces for sale')).toBeVisible();
   expect(await page.evaluate(() => window.testWallet.requests)).not.toContain('eth_sendTransaction');
 });
 
@@ -147,7 +147,7 @@ test('shows a token to the wallet that received it, not to the one that sent it'
   await connect(page);
   await expect(page.getByRole('heading', { name: 'Kept' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Given away' })).toHaveCount(0);
-  await expect(page.getByText('1 Item', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 piece', { exact: true })).toBeVisible();
 });
 
 test('a failed mint uploads nothing twice, not even after a reload', async ({ page, market, ipfs }) => {
@@ -157,12 +157,12 @@ test('a failed mint uploads nothing twice, not even after a reload', async ({ pa
   await submit(page);
   await expect(page.getByText('You rejected the request in your wallet.')).toBeVisible();
   expect(ipfs.uploads).toBe(1);
-  await expect(page.getByLabel('Asset Name')).toHaveValue('Second try');
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Second try');
 
   await page.reload();
   await fillMintForm(page, { name: 'Second try, better text' });
   await submit(page);
-  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+  await expect(page.getByText('Your piece is for sale')).toBeVisible();
   expect(ipfs.uploads).toBe(1);
   expect(readDetails(await market.read('tokenURI', [1n])).name).toBe('Second try, better text');
 });
@@ -171,14 +171,14 @@ test('a double click, leaving the page and the back button do not mint twice', a
   await openMintForm(page, market.seller);
   await fillMintForm(page, { name: 'Only once' });
   await chain.setAutomine(false);
-  await page.getByRole('button', { name: 'Mint & List Asset' }).dblclick();
+  await page.getByRole('button', { name: 'Mint and put up for sale' }).dblclick();
   await expect(page.getByText('Waiting for the network to confirm.')).toBeVisible();
-  await page.getByRole('link', { name: 'Explore' }).first().click();
-  await expect(page.getByText('No items in marketplace')).toBeVisible();
+  await page.getByRole('link', { name: 'Gallery' }).first().click();
+  await expect(page.getByText('No pieces for sale')).toBeVisible();
   await chain.mine({ blocks: 1 });
   await expect(page.getByRole('heading', { name: 'Only once' })).toBeVisible();
   await page.goBack();
-  await expect(page.getByLabel('Asset Name')).toHaveValue('');
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('');
   expect(await market.read('totalSupply')).toBe(1n);
   expect(ipfs.uploads).toBe(1);
   expect((await page.evaluate(() => window.testWallet.requests)).filter((method) => method === 'eth_sendTransaction')).toHaveLength(1);
@@ -194,7 +194,7 @@ test('a refused upload shows the reason, and nothing is minted', async ({ page, 
 
   ipfs.uploadError = null;
   await submit(page);
-  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+  await expect(page.getByText('Your piece is for sale')).toBeVisible();
 });
 
 test('missing funds and texts that are too long are noticed before the upload', async ({ page, market, ipfs }) => {
@@ -224,7 +224,7 @@ test('a mint that gets no answer from the network ends with one', async ({ page,
 
   isHanging = false;
   await submit(page);
-  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Your piece is for sale')).toBeVisible({ timeout: 15_000 });
 });
 
 test('a mint says when it waits for the wallet to switch the network', async ({ page, market, ipfs }) => {
@@ -239,10 +239,10 @@ test('a mint says when it waits for the wallet to switch the network', async ({ 
       return request(call);
     };
   });
-  await page.getByRole('button', { name: 'Switch to SCAI & Mint' }).click();
+  await page.getByRole('button', { name: 'Switch to SCAI and mint' }).click();
   await expect(page.getByText('Please switch to SCAI Mainnet in your wallet.')).toBeVisible();
   await page.evaluate(() => window.switchNow());
-  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+  await expect(page.getByText('Your piece is for sale')).toBeVisible();
   expect(ipfs.uploads).toBe(1);
 });
 
@@ -254,11 +254,11 @@ test('the fee can change at any time, also to zero', async ({ page, market, ipfs
 
   await market.send(market.owner, 'updateListingPrice', [0n]); // the open page still shows the old fee
   await submit(page);
-  await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+  await expect(page.getByText('Your piece is for sale')).toBeVisible();
   expect(await market.read('collectedFees')).toBe(FEE);
 
   await market.send(market.owner, 'updateListingPrice', [parseEther('5')]);
-  await page.getByRole('button', { name: 'Mint Another' }).click();
+  await page.getByRole('button', { name: 'Mint another piece' }).click();
   await expect(page.getByText('Listing fee: 5 SCAI')).toBeVisible();
   await market.send(market.buyer, 'createMarketSale', [1n], parseEther('1'));
   await market.send(market.owner, 'withdrawFees', []);
@@ -272,7 +272,7 @@ test('shows the live status of a transaction, and notices when it is cancelled i
   await connect(page);
   await chain.setAutomine(false);
 
-  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
   await expect(page.getByText('Transaction sent. Waiting for confirmation...')).toBeVisible();
   await expect(page.getByRole('link', { name: 'View' })).toHaveAttribute('href', /^https:\/\/explorer\.securechain\.ai\/tx\/0x[0-9a-f]{64}$/);
   await expect(page.getByRole('button', { name: 'Buying...' })).toBeDisabled();
@@ -282,7 +282,7 @@ test('shows the live status of a transaction, and notices when it is cancelled i
   await chain.sendTransaction({ account: market.buyer, to: market.buyer, value: 0n, nonce, gasPrice: parseGwei('50'), type: 'legacy' });
   await chain.mine({ blocks: 1 });
   await expect(page.getByText('The transaction was cancelled in the wallet.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Buy Asset' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Buy', exact: true })).toBeEnabled();
   expect(await market.read('ownerOf', [1n])).not.toBe(market.buyer);
 });
 
@@ -292,7 +292,7 @@ test('follows a purchase that is sped up in the wallet', async ({ page, market, 
   await page.goto('/explore');
   await connect(page);
   await chain.setAutomine(false);
-  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
   await expect(page.getByText('Transaction sent. Waiting for confirmation...')).toBeVisible();
 
   // "Speed up" sends the same call again with the same nonce and a higher gas price.
@@ -300,7 +300,7 @@ test('follows a purchase that is sped up in the wallet', async ({ page, market, 
   await market.start(market.buyer, 'createMarketSale', [1n], parseEther('1'), { nonce, gasPrice: parseGwei('50') });
   await chain.mine({ blocks: 1 });
   await expect(page.getByText('Purchase successful!')).toBeVisible();
-  await expect(page.getByText('No items in marketplace')).toBeVisible();
+  await expect(page.getByText('No pieces for sale')).toBeVisible();
   expect(await market.read('ownerOf', [1n])).toBe(market.buyer);
 });
 
@@ -310,14 +310,14 @@ test('gives the reason when another purchase gets into the block first', async (
   await page.goto('/explore');
   await connect(page);
   await chain.setAutomine(false);
-  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
   await expect(page.getByText('Transaction sent. Waiting for confirmation...')).toBeVisible();
 
   await market.start(market.other, 'createMarketSale', [1n], parseEther('1'), { gasPrice: parseGwei('50') });
   await chain.mine({ blocks: 1 });
-  await expect(page.getByText('This asset is no longer for sale.')).toBeVisible();
+  await expect(page.getByText('This piece is no longer for sale.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'View' })).toBeVisible();
-  await expect(page.getByText('No items in marketplace')).toBeVisible();
+  await expect(page.getByText('No pieces for sale')).toBeVisible();
   expect(await market.read('ownerOf', [1n])).toBe(market.other);
 });
 
@@ -333,7 +333,7 @@ test('a node that fails after sending does not end the waiting', async ({ page, 
     return isAboutReceipt && ++failures <= 10 ? route.abort() : route.fallback();
   });
 
-  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
   await expect(page.getByText('Transaction sent. Waiting for confirmation...')).toBeVisible();
   await expect.poll(() => failures, { timeout: 15_000 }).toBeGreaterThan(10);
   await expect(page.getByText('Transaction sent. Waiting for confirmation...')).toBeVisible();
@@ -345,27 +345,27 @@ test('a large market is loaded in parts', async ({ page, market }) => {
   const uri = (id) => `data:application/json,${encodeURIComponent(JSON.stringify({ name: `Piece ${id}`, description: 'One of many' }))}`;
   for (let id = 1; id <= 60; id++) await market.mint(market.seller, uri(id));
   await page.goto('/explore');
-  await expect(page.getByText('60 Assets Found')).toBeVisible();
+  await expect(page.getByText('60 pieces for sale')).toBeVisible();
 
   const cards = page.getByRole('heading', { name: /^Piece/ });
   await expect(cards).toHaveCount(24);
   await expect(cards.first()).toHaveText('Piece 60');
-  await page.getByRole('button', { name: 'Load More' }).click();
+  await page.getByRole('button', { name: 'Load more' }).click();
   await expect(cards).toHaveCount(48);
-  await page.getByRole('button', { name: 'Load More' }).click();
+  await page.getByRole('button', { name: 'Load more' }).click();
   await expect(cards).toHaveCount(60);
-  await expect(page.getByRole('button', { name: 'Load More' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
   expect(new Set(await cards.allTextContents()).size).toBe(60);
 
   // A failure while loading more keeps what is already there.
   await page.reload();
   await expect(cards).toHaveCount(24);
   await page.route(`${RPC}/**`, (route) => route.abort());
-  await page.getByRole('button', { name: 'Load More' }).click();
+  await page.getByRole('button', { name: 'Load more' }).click();
   await expect(page.getByText('Could not load more. Please try again.')).toBeInViewport({ timeout: 10_000 });
   await expect(cards).toHaveCount(24);
   await page.unroute(`${RPC}/**`);
-  await page.getByRole('button', { name: 'Load More' }).click();
+  await page.getByRole('button', { name: 'Load more' }).click();
   await expect(cards).toHaveCount(48);
   await expect(page.getByText('Could not load more. Please try again.')).toHaveCount(0);
 });
@@ -415,8 +415,8 @@ test.describe('choosing a picture', () => {
     const buffer = noisePng(1700, 1200);
     expect(buffer.length).toBeGreaterThan(5 * 1024 * 1024);
     await page.getByLabel('Image', { exact: true }).setInputFiles({ name: 'huge.png', mimeType: 'image/png', buffer });
-    await expect(page.getByText('Preparing Image...')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Mint & List Asset' })).toBeDisabled();
+    await expect(page.getByText('Preparing the image...')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mint and put up for sale' })).toBeDisabled();
 
     await page.waitForFunction(() => window.continueReading);
     await page.evaluate(() => window.continueReading());
@@ -424,7 +424,7 @@ test.describe('choosing a picture', () => {
     await expect(page.getByText(/The image was made smaller for the upload: 5\.8 MB to/)).toBeVisible({ timeout: 25_000 });
     await expect(page.getByText('huge.png')).toBeVisible();
     await submit(page);
-    await expect(page.getByText('Your NFT Is for Sale')).toBeVisible();
+    await expect(page.getByText('Your piece is for sale')).toBeVisible();
     const [{ body, contentType }] = ipfs.files.values();
     expect(body.length).toBeLessThanOrEqual(4 * 1024 * 1024);
     expect(contentType).toMatch(/webp|jpeg/);
@@ -443,6 +443,6 @@ test.describe('choosing a picture', () => {
     await choose('long.gif', 'image/gif', Buffer.concat([gif, Buffer.alloc(4 * 1024 * 1024)]));
     await expect(page.getByText('A GIF can have up to 4 MB.')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Preview' })).toHaveCount(0);
-    await expect(page.getByText('Select Image')).toBeVisible();
+    await expect(page.getByText('Choose an image')).toBeVisible();
   });
 });

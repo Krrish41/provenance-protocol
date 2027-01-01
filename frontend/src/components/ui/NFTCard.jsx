@@ -4,7 +4,7 @@ import NFTImage from './NFTImage';
 import { useTilt } from '../../hooks/useTilt';
 import { formatPrice } from '../../utils/format';
 
-/** One asset in the gallery. The picture leans towards the mouse, and all of it is a link. */
+/** One piece in the gallery. The picture leans towards the mouse, and all of it is a link. */
 const NFTCard = ({ nft, isBuying, onBuy, className = '', pictureClass }) => {
   const tilt = useTilt(7);
   const page = `/token/${nft.tokenId}`;

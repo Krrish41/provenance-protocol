@@ -27,7 +27,7 @@ const ManagementNFTCard = ({ item }) => {
 
   const handleCancel = () => run(
     () => ({ functionName: 'cancelListing', args: [BigInt(item.tokenId)] }),
-    'Listing removed!',
+    'Your piece is off the market.',
   );
 
   const handleResell = (e) => {
@@ -36,7 +36,7 @@ const ManagementNFTCard = ({ item }) => {
     if (!price) return toast.error('Enter a valid price');
     run(
       async () => ({ functionName: 'resellToken', args: [BigInt(item.tokenId), price], value: await askListingFee(config) }),
-      'Asset listed!',
+      'Your piece is for sale.',
     );
   };
 
@@ -52,16 +52,16 @@ const ManagementNFTCard = ({ item }) => {
         <Link to={page} tabIndex={-1} aria-hidden="true" className="absolute inset-0" />
 
         <span className={`absolute top-3 left-3 pointer-events-none px-3 py-1.5 rounded-lg text-sm font-semibold bg-deep ${item.isListed ? 'text-good' : 'text-white'}`}>
-          {item.isListed ? 'Active Listing' : 'In Wallet'}
+          {item.isListed ? 'For sale' : 'In wallet'}
         </span>
 
         {(isPanelOpen || isWorking) && (
           <div className="animate-slide absolute inset-x-0 bottom-0 z-20 p-4 sm:p-5 bg-surface border-t border-line">
-            <h4 className="text-base text-mist">Manage Asset</h4>
+            <h4 className="text-base text-mist">Manage piece</h4>
             {item.isListed ? (
               <button type="button" onClick={handleCancel} disabled={isWorking} className="btn w-full mt-3">
                 {isWorking && <RefreshCw className="animate-spin" size={18} />}
-                {isWorking ? 'Processing...' : 'Delist Asset'}
+                {isWorking ? 'Working...' : 'Take off the market'}
               </button>
             ) : (
               <form onSubmit={handleResell} noValidate className="mt-3 space-y-3">
@@ -81,7 +81,7 @@ const ManagementNFTCard = ({ item }) => {
                 {fee > 0n && <p className="text-base">Listing fee: {formatEther(fee)} SCAI</p>}
                 <button type="submit" disabled={isWorking} className="btn-main w-full">
                   {isWorking && <RefreshCw className="animate-spin" size={18} />}
-                  {isWorking ? 'Listing...' : 'List & Sell'}
+                  {isWorking ? 'Working...' : 'Put up for sale'}
                 </button>
               </form>
             )}

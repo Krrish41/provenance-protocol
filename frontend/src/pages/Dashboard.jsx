@@ -38,29 +38,29 @@ const ConnectedDashboard = ({ address }) => {
       </div>
       <p className="mt-5 mb-14 flex flex-wrap gap-x-10 gap-y-1 text-lg">
         <span>Connected as <span className="font-mono text-white">{shorten(address)}</span></span>
-        <span className="font-bold text-white">{count ?? '–'} {count === 1 ? 'Item' : 'Items'}</span>
+        <span className="font-bold text-white">{count ?? '–'} {count === 1 ? 'piece' : 'pieces'}</span>
       </p>
 
       <div className="space-y-20">
         <Section
-          title="Active Listings"
-          subtitle="Your NFTs that are for sale right now."
+          title="For sale"
+          subtitle="Your pieces that anyone can buy right now."
           list={listed}
           empty={(
             <>
-              <p className="text-lg text-white">You don't have any items listed for sale.</p>
-              <Link to="/mint" className="btn-main mt-5">Mint New Asset</Link>
+              <p className="text-lg text-white">You have no pieces for sale.</p>
+              <Link to="/mint" className="btn-main mt-5">Mint a piece</Link>
             </>
           )}
         />
         <Section
-          title="Personal Holdings"
-          subtitle="NFTs in your wallet that are not for sale."
+          title="In your wallet"
+          subtitle="Your pieces that are not for sale."
           list={held}
           empty={(
             <>
-              <p className="text-lg text-white">Your collection is currently empty.</p>
-              <Link to="/explore" className="btn mt-5">Explore Market</Link>
+              <p className="text-lg text-white">There are no pieces in your wallet.</p>
+              <Link to="/explore" className="btn mt-5">Go to the gallery</Link>
             </>
           )}
         />
@@ -72,7 +72,7 @@ const ConnectedDashboard = ({ address }) => {
 const Dashboard = () => {
   const { address } = useConnection();
   if (!address) {
-    return <ConnectPrompt>Your dashboard shows the NFTs of your wallet, so it has to know which wallet is yours.</ConnectPrompt>;
+    return <ConnectPrompt>Your dashboard shows the pieces of your wallet, so it has to know which wallet is yours.</ConnectPrompt>;
   }
   // The key gives every account its own state, so nothing of the previous one stays on screen.
   return <ConnectedDashboard key={address} address={address} />;

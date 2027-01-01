@@ -14,7 +14,7 @@ const loadPicture = (url, signal) => new Promise((resolve, reject) => {
   picture.src = url;
 });
 
-/** Finds an address from which the picture of an asset can be loaded. `src` is undefined until then. */
+/** Finds an address from which the picture of a piece can be loaded. `src` is undefined until then. */
 export function usePicture(nft, { isLarge = false, isWanted = true } = {}) {
   const queryClient = useQueryClient();
   const width = isLarge ? LARGE_WIDTH : CARD_WIDTH;
