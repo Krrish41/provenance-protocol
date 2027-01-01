@@ -130,22 +130,41 @@ test('on a narrow screen, the texts of the start page stand below the large seal
   }
 });
 
-test('the start page never stays between two of its texts', async ({ page }) => {
+test('the start page stays where it is left, goes on from nearly half the way, and never rests without a text', async ({ page }) => {
   await page.goto('/');
   const part = (index) => page.locator('.part').nth(index);
   const at = () => page.evaluate(() => window.scrollY / window.innerHeight);
   const scrollTo = (place) => page.evaluate((y) => window.scrollTo(0, y * window.innerHeight), place);
+  const staysAt = async (place, index) => {
+    await scrollTo(place);
+    await expect(part(index)).toHaveCSS('opacity', '1');
+    await page.waitForTimeout(1000);
+    expect(await at()).toBeCloseTo(place, 2);
+    await expect(part(index)).toHaveCSS('opacity', '1');
+  };
+  const goesOn = async (from, to) => {
+    await scrollTo(from);
+    await expect.poll(at).toBeCloseTo(to, 2);
+    await expect(part(to)).toHaveCSS('opacity', '1');
+  };
   await expect(part(0)).toHaveCSS('opacity', '1');
 
-  await scrollTo(0.15); // as much as one step of the wheel
-  await expect(part(1)).toHaveCSS('opacity', '1');
-  await expect.poll(at).toBeCloseTo(1, 2);
-  await scrollTo(2.4);
-  await expect(part(3)).toHaveCSS('opacity', '1');
-  await expect.poll(at).toBeCloseTo(3, 2);
-  await scrollTo(2.8); // back
-  await expect(part(2)).toHaveCSS('opacity', '1');
-  await expect.poll(at).toBeCloseTo(2, 2);
+  await staysAt(0.11, 0); // one notch of the wheel
+  await staysAt(0.4, 0);
+  await goesOn(0.45, 1);
+  await staysAt(2.4, 2);
+  await goesOn(2.5, 3);
+  await staysAt(2.7, 3); // back
+  await goesOn(2.55, 2);
+
+  // The wheel takes over while the page is on its way, and the page does not pull against it.
+  await page.mouse.move(300, 300);
+  await scrollTo(2.5);
+  await expect.poll(at).toBeGreaterThan(2.55);
+  await page.evaluate(() => window.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })));
+  await scrollTo(2.3);
+  await page.waitForTimeout(1000);
+  expect(await at()).toBeCloseTo(2.3, 2);
 
   // The Tab key can reach the button of a part that is not there. Then the page goes to it.
   await scrollTo(0);
@@ -164,6 +183,18 @@ test('the start page never stays between two of its texts', async ({ page }) => 
 
 test('no text of the start page lies over a seal', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // everything is in its place at once
+  // Also in the very first picture, which a slow computer shows for most of a second.
+  await page.addInitScript(() => {
+    window.misplaced = 0;
+    const look = () => {
+      for (const seal of document.querySelectorAll('main section .rounded-full.absolute')) {
+        const { x, y, width } = seal.getBoundingClientRect();
+        if (width && !x && !y) window.misplaced++;
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
   for (const [width, height] of [[1920, 935], [1024, 768], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -191,6 +222,7 @@ test('no text of the start page lies over a seal', async ({ page }) => {
       }, index);
       expect(hits, `part ${index} at ${width} x ${height}`).toEqual([]);
     }
+    expect(await page.evaluate(() => window.misplaced)).toBe(0);
   }
 });
 
@@ -204,6 +236,7 @@ test('a visitor makes a seal from a picture without a wallet, and takes the pict
 
   await choose.setInputFiles(image);
   await expect(page.getByRole('heading', { name: 'This one is yours' })).toBeInViewport();
+  await expect(page.locator('.part').nth(1)).toHaveCSS('opacity', '1'); // nobody can press a button that is not there yet
   await expect(page.getByText(createHash('sha256').update(image.buffer).digest('hex'))).toBeVisible();
   expect(ipfs.uploads).toBe(0);
 

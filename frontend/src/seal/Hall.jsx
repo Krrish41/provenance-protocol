@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useEffectEvent, useImperativeHandle, useL
 import { Link } from 'react-router-dom';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { startScene } from './client';
-import { follow, isInPicture, layoutOf, PARALLAX, project, RADIUS } from './layout';
+import { follow, isInPicture, layoutOf, PARALLAX, project, pullOf, RADIUS } from './layout';
 import { loadPicture } from './loadPicture';
 import SealFlat from './SealFlat';
 import { clearAt, VIEW } from './shape';
@@ -27,7 +27,7 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
   const box = useRef(null);
   const links = useRef(new Map());
   const layout = useMemo(() => layoutOf(numbers), [numbers]);
-  const walk = useRef({ goal: 0, now: 0, go: null }); // places on the way through the room
+  const walk = useRef({ goal: 0, now: 0, speed: 0, go: null }); // places on the way through the room
   const labels = useRef(new Map()); // their widths
   const pointer = useRef({ x: 0, y: 0 });
   const shown = useRef(new Map()); // what the scene knows about each piece
@@ -42,7 +42,8 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
 
   /** Puts the links in their places. The scene does the same with the seals and the camera. */
   const arrange = useCallback(() => {
-    const { clientWidth: width, clientHeight: height } = box.current;
+    // When the page is left, the box goes a moment before the listeners do.
+    const { clientWidth: width, clientHeight: height } = box.current ?? {};
     if (!height) return;
     const { view, places } = layout(walk.current.now, width / height);
     const seen = { ...view, x: view.x + pointer.current.x * PARALLAX.x, y: view.y - pointer.current.y * PARALLAX.y };
@@ -68,7 +69,7 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
   /** One step of the way. Returns whether there is more of it. */
   const step = useEffectEvent((passed) => {
     const { current } = walk;
-    current.now = isStill ? current.goal : follow(current.now, current.goal, Math.min(50, passed));
+    Object.assign(current, isStill ? { now: current.goal, speed: 0 } : follow(current, current.goal, passed, pullOf(numbers)));
     arrange();
     onPlace?.(current.now);
     return current.now !== current.goal;
@@ -85,7 +86,7 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
       current.goal = place;
       sendOn(place, isAtOnce);
       if (isAtOnce) {
-        current.now = place;
+        Object.assign(current, { now: place, speed: 0 });
         step(0);
       } else if (!frame) {
         last = performance.now();
@@ -214,7 +215,7 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
   useEffect(() => {
     if (isStill || hovered !== null || !isOpen || !hasTour) return;
     const timer = setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || !box.current) return;
       const aspect = box.current.clientWidth / box.current.clientHeight;
       const { view, places } = layout(walk.current.now, aspect);
       const open = pieces.filter(({ id, to }) => to && places[id] && isInPicture(view, places[id], aspect));

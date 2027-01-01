@@ -41,6 +41,7 @@ const HistoryLine = ({ events, owner, isListed, price }) => {
     let frame = 0;
     const draw = () => {
       frame = 0;
+      if (!box.current) return; // the page has just been left
       const { top, height: full } = box.current.getBoundingClientRect();
       // Its end is always a little below the middle of the screen.
       const share = Math.min(1, Math.max(0, (window.innerHeight * 0.72 - top) / full));

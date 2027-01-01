@@ -6,7 +6,7 @@ import {
   TetrahedronGeometry, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { isDrawnInSoftware } from './isDrawnInSoftware';
-import { follow, layoutOf, PARALLAX } from './layout';
+import { follow, layoutOf, PARALLAX, pullOf } from './layout';
 import { createModel, createShared, reliefMaterial } from './model';
 import { studio } from './parts';
 import { FLOOR, FOG, GROUND, HALL_ANGLE, STRIKE } from './shape';
@@ -223,7 +223,7 @@ export function createScene(canvas, { kind, ...size }) {
 
   // Only the place on the way through the hall is smoothed, not each seal by itself. So the seals never leave their paths,
   // and on those they do not touch (see layout.test.js).
-  const walk = { layout: null, now: 0, goal: 0, drawn: NaN, changedAt: -Infinity };
+  const walk = { layout: null, pull: 0, now: 0, speed: 0, goal: 0, drawn: NaN, changedAt: -Infinity };
   /** Puts the camera and the seals where they belong at this place. Seals that have none there are not drawn. */
   function takePlaces(time) {
     const isChanging = time - walk.changedAt < REORDER;
@@ -251,7 +251,7 @@ export function createScene(canvas, { kind, ...size }) {
     const [{ id, work }] = jobs.splice(index, 1);
     work();
     seals.get(id)?.object.traverse(({ material }) => {
-      for (const map of [material?.map, material?.bumpMap]) if (map) renderer.initTexture(map);
+      for (const map of [material?.map, material?.bumpMap, material?.emissiveMap]) if (map) renderer.initTexture(map);
     });
   }
 
@@ -296,8 +296,9 @@ export function createScene(canvas, { kind, ...size }) {
   const SINGLE_SWAY = { x: 0.6, y: 0.42, swing: 0.16, drift: 0.015 };
   const HALL_SWAY = { x: 0.3, y: 0.16, swing: 0.2, drift: 0.07 };
 
-  /** One step of everything that moves. Returns whether something still does. */
-  function update(time, passed) {
+  /** One step of everything that moves. `gap` is the time since the last picture. Returns whether something still moves. */
+  function update(time, gap) {
+    const passed = Math.min(50, gap);
     let isMoving = false;
     const pace = isStill ? 1 : 1 - Math.exp(-passed / 190);
     look.x += (look.goalX - look.x) * pace;
@@ -305,7 +306,7 @@ export function createScene(canvas, { kind, ...size }) {
     if (Math.abs(look.goalX - look.x) + Math.abs(look.goalY - look.y) > 0.0005) isMoving = true;
 
     if (isHall) {
-      walk.now = isStill ? walk.goal : follow(walk.now, walk.goal, passed);
+      Object.assign(walk, isStill ? { now: walk.goal, speed: 0 } : follow(walk, walk.goal, gap, walk.pull));
       if (takePlaces(time) || walk.now !== walk.goal || jobs.length) isMoving = true;
     }
 
@@ -366,7 +367,7 @@ export function createScene(canvas, { kind, ...size }) {
       resize();
     }
     if (jobs.length) doNextJob();
-    const isMoving = update(time, Math.min(50, gap));
+    const isMoving = update(time, gap);
     draw();
     if (!isStill || isMoving) frame = requestAnimationFrame(step);
   }
@@ -431,6 +432,7 @@ export function createScene(canvas, { kind, ...size }) {
     /** The order of the pieces in the gallery. Without numbers the hall is that of the start page. */
     arrange(numbers) {
       walk.layout = layoutOf(numbers);
+      walk.pull = pullOf(numbers);
       walk.changedAt = performance.now();
       walk.drawn = NaN;
       wake();
@@ -438,7 +440,7 @@ export function createScene(canvas, { kind, ...size }) {
     /** Goes to another place in the hall. */
     go(place, isAtOnce) {
       walk.goal = place;
-      if (isAtOnce) walk.now = place;
+      if (isAtOnce) Object.assign(walk, { now: place, speed: 0 });
       wake();
     },
     add(id, options) {
@@ -468,7 +470,7 @@ export function createScene(canvas, { kind, ...size }) {
         sample = null;
       }
       for (const { now, goal } of seals.values()) Object.assign(now, goal);
-      Object.assign(walk, { now: walk.goal, changedAt: -Infinity });
+      Object.assign(walk, { now: walk.goal, speed: 0, changedAt: -Infinity });
       if (!isShown) {
         update(performance.now(), 0);
         drawEverything();

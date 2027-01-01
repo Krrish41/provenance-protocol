@@ -10,12 +10,12 @@ const pictures = import.meta.glob('../assets/pieces/*.webp', { eager: true, quer
 
 // The light of each seal. Pieces 3 and 6 to 9 have the one that lightOfPicture() finds, written down here so that the
 // first drawing has it already. Many of the pictures are mostly blue, so 2, 4 and 5 shine in another colour that is in
-// them: the gold of the fingerprint, the violet of the lightning, and a deeper blue.
+// them: the gold of the fingerprint, the pale haze around the lightning, and a deeper blue.
 const LIGHTS = {
   1: RELIEF_LIGHT,
   2: [1, 0.62, 0.2],
   3: [0.78, 1, 0.1],
-  4: [0.64, 0.3, 1],
+  4: [0.6, 0.68, 0.95],
   5: [0.14, 0.42, 1],
   6: [1, 0.77, 0.1],
   7: [0.1, 0.85, 1],

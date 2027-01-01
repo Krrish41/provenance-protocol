@@ -1,7 +1,7 @@
 // No seal may go through another one, wherever the page is scrolled to. This needs no browser: layout.js says where the
 // seals are, and the sizes are those of the model.
 import { describe, expect, it } from 'vitest';
-import { follow, galleryLayout, homeLayout, OWN } from '../../src/seal/layout';
+import { follow, galleryLayout, homeLayout, OWN, pullOf } from '../../src/seal/layout';
 
 const SCREENS = { '1920 x 935': 1920 / 935, '1366 x 768': 1366 / 768, '1024 x 768': 1024 / 768, '768 x 1024': 768 / 1024, '390 x 844': 390 / 844, '360 x 740': 360 / 740 };
 const STEPS = 200; // places from the first to the last part
@@ -78,7 +78,19 @@ describe('nothing goes through something else', { timeout: 60_000 }, () => {
       expect(homeLayout(-0.01, aspect)).toEqual(homeLayout(0, aspect));
       expect(homeLayout(5.01, aspect)).toEqual(homeLayout(5, aspect));
     }
-    expect(follow(0, 1, -0.3)).toBe(0); // the first picture can have been begun before the order to go
+    expect(follow({ now: 0, speed: 0 }, 1, -0.3, pullOf()).now).toBe(0); // the first picture can have been begun before the order to go
+  });
+
+  it('the room takes as long on a slow computer, begins softly and takes its time', () => {
+    const shown = (gap, until, numbers) => {
+      let walk = { now: 0, speed: 0 };
+      for (let time = 0; time < until; time += gap) walk = follow(walk, 1, gap, pullOf(numbers));
+      return walk.now;
+    };
+    expect(shown(200, 800)).toBeCloseTo(shown(1000 / 360, 800), 1);
+    expect(shown(10, 100)).toBeLessThan(0.06);
+    expect(shown(10, 600)).toBeLessThan(0.65);
+    expect(shown(10, 1800)).toBeGreaterThan(0.98);
   });
 
   it('the seal of the visitor is out of the picture until its part comes', () => {

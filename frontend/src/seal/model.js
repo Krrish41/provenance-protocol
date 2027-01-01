@@ -6,8 +6,8 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lightOfPicture, NO_LIGHT, RELIEF_LIGHT } from './light';
 import {
-  backLetters, backWithInlay, bandGeometry, drawn, glassGeometry, HALF_THICKNESS, hashLetters, lightItself, metalWithLetters,
-  reliefGeometries, ringGeometry, searchAngle, softLight, squareOf, toothGeometry,
+  bandGeometry, drawn, engravedBack, glassGeometry, HALF_THICKNESS, hashLetters, lightItself, metalWithLetters,
+  reliefGeometries, ringGeometry, searchAngle, softLight, squareOf, toothGeometry, turnedGrooves,
 } from './parts';
 import { RING_INSIDE, RING_OUTSIDE, STRIKE, TEETH, toothAngle, toothLengths } from './shape';
 
@@ -31,6 +31,7 @@ export function createShared(renderer) {
     renderer,
     shine,
     plain,
+    grooves: turnedGrooves(),
     ring: ringGeometry(),
     tooth: toothGeometry(),
     band: bandGeometry(RING_INSIDE + 0.01, RING_OUTSIDE - 0.03),
@@ -39,7 +40,8 @@ export function createShared(renderer) {
     lens: glassGeometry(),
     backDisc: new CircleGeometry(1.005, 96).rotateY(Math.PI),
     plate,
-    metal: new MeshPhysicalMaterial({ color: '#a9b6b8', metalness: 1, roughness: 0.27, clearcoat: 0.3, clearcoatRoughness: 0.3 }),
+    // Turned like the plate of the back: a lamp is a fan of light on it. Polished, the whole ring would mirror it as one flat tone.
+    metal: new MeshPhysicalMaterial({ color: '#a9b6b8', metalness: 1, roughness: 0.34, anisotropy: 0.8, clearcoat: 0.15, clearcoatRoughness: 0.4 }),
     // Only what the glass mirrors is drawn, on top of the picture. Real refraction would draw the whole scene twice.
     glass: new MeshPhysicalMaterial({ fog: false, color: '#000000', roughness: 0.03, ior: 1.75, transparent: true, blending: AdditiveBlending, depthWrite: false, envMapIntensity: 0.9 }),
   };
@@ -93,7 +95,7 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
   lens.renderOrder = 2;
   layers.glass.add(lens);
 
-  const back = new Mesh(shared.backDisc, backWithInlay(backLetters({ title: '', lines: [] }, 32), renderer, own));
+  const back = new Mesh(shared.backDisc, engravedBack({ title: '', lines: [] }, 32, renderer, own, shared.grooves));
   back.position.z = -0.12;
   const plate = new Mesh(shared.plate, metal);
   plate.position.z = -0.083;
@@ -142,6 +144,7 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
     mesh.material = material;
     old.map.dispose();
     old.bumpMap.dispose();
+    old.emissiveMap?.dispose();
     old.dispose();
   };
 
@@ -219,7 +222,8 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
       enamel.emissiveIntensity = hasPicture ? shown * (0.78 + now.rise * 0.25) + isHot * 2.2 : 0;
       if (haze.visible) {
         haze.scale.setScalar(2 * halo * now.scale);
-        haze.position.z = -0.35 * now.scale;
+        // Behind all of the seal, however far it is turned. Otherwise the half that is behind the haze would be tinted by it.
+        haze.position.z = -now.scale * (0.35 + 1.5 * Math.abs(Math.sin(body.rotation.y)) + 1.35 * now.apart);
         haze.material.opacity = Math.min(1, shown * 0.62 * (1 + now.rise * 0.6) + isHot * 0.6);
       }
       flash.visible = isHot > 0.02;
@@ -299,13 +303,14 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
       placeTeeth(0);
       own.sweep.value = 0;
     },
-    setBack(text) { replace(back, backWithInlay(backLetters(text, widest > 2048 ? 1024 : 512), renderer, own)); },
+    setBack(text) { replace(back, engravedBack(text, widest > 2048 ? 1024 : 512, renderer, own, shared.grooves)); },
 
     dispose() {
       removeRelief();
       for (const { material } of [band, back]) {
         material.map.dispose();
         material.bumpMap.dispose();
+        material.emissiveMap?.dispose();
         material.dispose();
       }
       if (enamel.map !== plain) enamel.map.dispose();

@@ -1,5 +1,6 @@
 // Where the seals and the camera of the hall are. The page needs this as well as the scene, because the links that lie over
 // the seals have to be in the same place, so there is no three.js here.
+import { glided } from '../utils/glide';
 import { HALL_ANGLE } from './shape';
 
 const HALF = Math.tan((HALL_ANGLE / 2) * (Math.PI / 180));
@@ -84,10 +85,10 @@ const WIDE_HOMES = [
   seal(2.5, 0.2, 0, 1.36, -0.34, 0.08),
   seal(-3.3, 1.6, -2.2, 0.86, 0.42),
   seal(5.7, 1.75, -1.4, 0.74, -0.5),
-  seal(-1.35, 2.2, -4.4, 0.84, 0.3),
+  seal(0.3, 1.25, -9, 1, 0.2),
   seal(-7.2, 1.5, -5.6, 1, 0.5),
   seal(4.75, -1.3, 1.9, 0.5, -0.5),
-  seal(0.3, 1.25, -9, 1, 0.2),
+  seal(-1.35, 2.2, -4.4, 0.84, 0.3),
   seal(7.7, -0.4, -4.4, 1, -0.6),
   seal(1.05, -1.55, 2, 0.36, 0.35),
 ];
@@ -95,15 +96,15 @@ const TALL_HOMES = [
   seal(0.12, 1.4, 0, 0.8, -0.3, 0.08),
   seal(-1.5, 2.95, -2.4, 0.62, 0.4),
   seal(1.72, 2.55, -2.8, 0.66, -0.4),
-  seal(0.2, 3.7, -6, 0.8, 0.1),
+  seal(-1.1, 5.1, -8, 0.9, 0.2),
   seal(-2.3, 1.1, -4.5, 0.8, 0.5),
   seal(1.28, 0.14, 1.5, 0.3, -0.4),
-  seal(-1.1, 5.1, -8, 0.9, 0.2),
+  seal(0.2, 3.7, -6, 0.8, 0.1),
   seal(2.7, 0.5, -5.2, 0.8, -0.5),
   seal(-1.2, 0.62, 1.5, 0.3, 0.4),
 ];
 // How far some of them also go aside for the parts that follow, where a text needs their place.
-const WIDE_ASIDE = { 2: { y: 0.36 }, 7: { x: 0.8, y: 0.5 }, 9: { x: 0.15 } };
+const WIDE_ASIDE = { 2: { y: 0.36 }, 4: { x: 0.8, y: 0.5 }, 9: { x: 0.12, y: -0.06 } };
 const TALL_ASIDE = { 6: { x: 0.35, y: -0.3 }, 9: { x: -0.3, y: -0.3 } };
 const HOME_VIEWS = {
   wide: { x: 0, y: 0.35, z: 10.5, atX: 0, atY: 0.1, atZ: 0 },
@@ -117,14 +118,14 @@ const WIDE_PARTS = [
   { id: OWN, at: seal(2.4, 0.1, 0.6, 1.3, -0.28, 0.06), way: [seal(8, 0.4, 1.6, 1.2, -0.5)], view: { x: 0.5, y: 0.5, z: 10.2, atX: 0.1, atY: 0.1, atZ: 0 } },
   { id: 3, at: seal(3.5, -0.1, 2.2, 1.56, -0.6, 0.1), way: [seal(6, 1.6, 0.4, 1, -0.5)], view: { x: -0.9, y: 0.2, z: 10, atX: 0.3, atY: 0.1, atZ: 0 } },
   { id: 9, at: seal(2.3, 0.1, 0.5, 1.12, -0.98, 0.2, 1), way: [], view: { x: 0.9, y: 0.9, z: 10.4, atX: 0, atY: 0, atZ: 0 } },
-  { id: 4, at: seal(2.3, 0.1, 0.5, 1.3, -Math.PI + 0.34, 0.04), way: [seal(-0.3, 2.5, -6.4, 0.9, 0), seal(1.5, 1.7, -2, 1.1, -1.2)], view: { x: -0.7, y: 0.3, z: 10.2, atX: 0, atY: 0.1, atZ: 0 } },
+  { id: 7, at: seal(2.3, 0.1, 0.5, 1.3, -Math.PI + 0.34, 0.04), way: [seal(-0.3, 2.5, -6.4, 0.9, 0), seal(1.5, 1.7, -2, 1.1, -1.2)], view: { x: -0.7, y: 0.3, z: 10.2, atX: 0, atY: 0.1, atZ: 0 } },
   { id: 6, at: seal(2.3, 0.1, 0.5, 1.28, -0.4, 0.08), way: [], view: { x: 0.4, y: 0.4, z: 10.2, atX: 0, atY: 0.1, atZ: 0 } },
 ];
 const tallWays = {
   1: [seal(0.6, 1.3, -12.5, 0.72), seal(0.2, 0.75, -5, 0.72, -0.1)],
   [OWN]: [seal(4, 1.3, 0.8, 0.8, -0.5)],
   3: [seal(1.9, 2.4, -1.5, 0.8, -0.4)],
-  4: [seal(0.2, 1.4, -10.5, 0.7, 0), seal(0.1, 0.95, -5, 0.7, -0.9)],
+  7: [seal(0.2, 1.4, -10.5, 0.7, 0), seal(0.1, 0.95, -5, 0.7, -0.9)],
 };
 const TALL_PARTS = WIDE_PARTS.map(({ id, at }, index) => ({
   id,
@@ -148,9 +149,11 @@ function along(places, share) {
   )]));
 }
 
+const ANSWER = 1.9; // how far the seal in front turns while somebody scrolls around its place
+
 /**
- * The start page between two of its parts. Around the middle of each part everything stands still. In between, first the
- * one seal goes home and then the next one comes.
+ * The start page between two of its parts. Around the middle of each part, only the seal in front turns a little with the
+ * page. In between, first the one seal goes home and then the next one comes.
  */
 export function homeLayout(place, aspect) {
   const isWide = aspect > 1;
@@ -165,9 +168,11 @@ export function homeLayout(place, aspect) {
   }));
   places[1] = isWide ? BEHIND.wide : BEHIND.tall;
   places[OWN] = OUTSIDE;
-  for (const [{ id, at, way }, front] of [[parts[from], 1 - clamp(share / 0.62)], [parts[from + 1], clamp((share - 0.38) / 0.62)]]) {
-    places[id] = along([places[id], ...way, at], smooth(front));
-  }
+  const within = place - from;
+  for (const [{ id, at, way }, front, off] of [
+    [parts[from], 1 - clamp(share / 0.62), Math.max(0, Math.min(0.1, within))],
+    [parts[from + 1], clamp((share - 0.38) / 0.62), Math.min(0, Math.max(-0.1, within - 1))],
+  ]) places[id] = along([places[id], ...way, { ...at, turn: at.turn + off * ANSWER }], smooth(front));
   // On a screen that is hardly wider than high, the camera steps back.
   const away = isWide ? Math.max(0, 1.75 - aspect) * 5 : Math.max(0, 0.46 - aspect) * 12;
   const view = mixed(parts[from].view, parts[from + 1].view, smooth(share));
@@ -177,6 +182,16 @@ export function homeLayout(place, aspect) {
 /** The gallery of these pieces, or without numbers the start page. Both the page and the worker of the scene ask here. */
 export const layoutOf = (numbers) => (numbers ? galleryLayout(numbers) : homeLayout);
 
-const LAG = 130; // ms
-/** Where somebody is after `passed` milliseconds on the way to `goal`. The page and the scene go there at the same pace. */
-export const follow = (now, goal, passed) => (Math.abs(goal - now) < 0.0003 ? goal : now + (goal - now) * (1 - Math.exp(-Math.max(0, passed) / LAG))); // the time of a picture can lie before the order
+/** How strongly the next place pulls, per ms. The start page shows more on its way, so it takes its time. */
+export const pullOf = (numbers) => (numbers ? 0.005 : 0.0035);
+
+/**
+ * Where somebody is after `passed` milliseconds on the way to `goal`: { now, speed }. It begins and ends softly, however fast the
+ * page is scrolled. The page and the scene do the same steps. A long picture takes its whole time, or a slow computer would
+ * show everything in slow motion.
+ */
+export function follow({ now, speed }, goal, passed, pull) {
+  if (Math.abs(goal - now) < 0.0003 && Math.abs(speed) < 0.000003) return { now: goal, speed: 0 };
+  const next = glided(now, speed, goal, Math.min(250, Math.max(0, passed)), pull); // the time of a picture can lie before the order
+  return { now: next.place, speed: next.speed };
+}

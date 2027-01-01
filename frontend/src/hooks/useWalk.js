@@ -1,8 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
-import { aimOf, glided, isBetween, isThere } from '../utils/glide';
+import { aimOf, glided, isThere } from '../utils/glide';
 
-const SILENCE = 70; // ms without a scroll event after which the page goes on by itself
-const SLOW = 350; // ms between two places after which it also takes along somebody who still scrolls
+const SILENCE = 140; // ms without a scroll event after which the page may go on by itself
 const PAUSE = 900; // ms after a key or a click that stopped it
 const SAME_PRESS = 600; // ms in which a click on a button belongs to the press that stopped the page
 
@@ -10,10 +9,11 @@ const SAME_PRESS = 600; // ms in which a click on a button belongs to the press 
  * Leads through a room whose places are places of the page. `track` is the element that gives the page its length: one
  * screen and, for each of the places after the first, `step` screens more. `onPlace` gets every new place from 0 to `last`.
  *
- * The page never stays between two places: when nobody scrolls any more, it glides on to the next one. The wheel in the other
- * direction, a finger, the mouse or a key stop it at any time. With reduced motion it does not move by itself, and there are only whole places.
+ * The page stays where the visitor leaves it. Only from nearly half the way to the next place on, it goes there by itself as
+ * soon as nobody scrolls any more. The wheel, a finger, the mouse or a key take over again at any time. With reduced motion
+ * it does not move by itself, and there are only whole places.
  *
- * Returns a ref with `to(place)`, `toNearest()` and `by(steps)`. Steps that come while the page is on its way count from where it is going.
+ * Returns a ref with `to(place)` and `by(steps)`. Steps that come while the page is on its way count from where it is going.
  */
 export function useWalk(track, { step = 1, last, isStill, onPlace }) {
   const walk = useRef(null);
@@ -24,7 +24,6 @@ export function useWalk(track, { step = 1, last, isStill, onPlace }) {
     let left = { aim: null, at: -Infinity }; // where it was going when a press stopped it
     let [way, lastY, isHeld] = [0, window.scrollY, false];
     let [frame, asked, timer] = [0, 0, 0];
-    let between = null; // since when somebody scrolls between two places
 
     let [top, unit] = [0, 1]; // where the first place is, and how far it is to the next one
     const read = () => {
@@ -43,21 +42,17 @@ export function useWalk(track, { step = 1, last, isStill, onPlace }) {
 
     let place = 0; // the exact one, because the page only scrolls by whole pixels
     const glide = (now) => {
-      // Somebody has scrolled meanwhile. Along the way that is added, against it the glide ends.
       const moved = window.scrollY - lastY;
-      if (Math.abs(moved) >= 2) {
-        if (moved * (aim - place) < 0) {
-          halt();
-          way = Math.sign(moved);
-          lastY = window.scrollY;
-          say(read());
-          settleIn(SILENCE);
-          return;
-        }
-        place += moved / unit;
-        if ((aim - place) * moved < 0) aim = Math.min(last, Math.max(0, aimOf(place, Math.sign(moved))));
+      if (Math.abs(moved) >= 2) { // somebody has scrolled meanwhile
+        halt();
+        way = Math.sign(moved);
+        lastY = window.scrollY;
+        say(read());
+        settleIn(SILENCE);
+        return;
       }
-      ({ place, speed } = glided(place, speed, aim, Math.min(100, Math.max(0, now - time))));
+      // It goes by the clock, so a slow computer shows fewer pictures of it and does not take longer.
+      ({ place, speed } = glided(place, speed, aim, Math.min(250, Math.max(0, now - time))));
       time = now;
       const hasArrived = isThere(place, speed, aim);
       if (hasArrived) place = aim;
@@ -74,6 +69,7 @@ export function useWalk(track, { step = 1, last, isStill, onPlace }) {
     };
     const go = (target) => {
       clearTimeout(timer);
+      if (!track.current) return; // the page has just been left
       if (aim === null) place = read();
       if (isStill) {
         scrollTo(target);
@@ -90,7 +86,7 @@ export function useWalk(track, { step = 1, last, isStill, onPlace }) {
       const from = read();
       if (isStill || isHeld || aim !== null || from <= 0 || from >= last) return;
       const target = aimOf(from, way);
-      if (Math.abs(target - from) * unit > 0.6) go(target);
+      if (target !== null) go(target);
     };
     const settleIn = (milliseconds) => {
       clearTimeout(timer);
@@ -99,11 +95,10 @@ export function useWalk(track, { step = 1, last, isStill, onPlace }) {
 
     walk.current = {
       to: go,
-      toNearest: () => go(Math.min(last, Math.max(0, Math.round(read())))),
       by(steps) {
+        if (!track.current) return;
         const from = aim ?? (performance.now() - left.at < SAME_PRESS ? left.aim : null) ?? Math.round(read());
-        const target = Math.min(last, Math.max(0, from + steps));
-        go(target);
+        go(Math.min(last, Math.max(0, from + steps)));
       },
     };
 
@@ -112,22 +107,17 @@ export function useWalk(track, { step = 1, last, isStill, onPlace }) {
       const moved = window.scrollY - lastY;
       if (moved) way = Math.sign(moved);
       lastY = window.scrollY;
-      asked ||= requestAnimationFrame((now) => {
+      asked ||= requestAnimationFrame(() => {
         asked = 0;
-        if (aim !== null) return;
-        const here = read();
-        say(here);
-        // Somebody who scrolls slowly is taken along.
-        if (!isBetween(here)) between = null;
-        else if (now - (between ??= now) > SLOW) settle();
+        if (aim === null) say(read());
       });
       settleIn(SILENCE);
     };
-    const onWheel = ({ deltaY }) => {
-      if (aim !== null && deltaY * (aim - place) >= 0) return; // along the way
-      if (aim !== null) halt();
+    const onWheel = () => {
+      if (aim === null) return;
+      halt();
       left.aim = null;
-      settleIn(PAUSE);
+      settleIn(SILENCE);
     };
     const onPress = () => {
       if (aim !== null) halt();
@@ -140,13 +130,13 @@ export function useWalk(track, { step = 1, last, isStill, onPlace }) {
         onPress();
       } else if (isHeld && !buttons) {
         isHeld = false;
-        settleIn(PAUSE);
+        settleIn(SILENCE);
       }
     };
     const onTouch = ({ touches }) => {
       isHeld = touches.length > 0;
       if (isHeld) onPress();
-      else settleIn(2 * SILENCE);
+      else settleIn(SILENCE);
     };
     const onResize = () => { say(read(), true); settleIn(SILENCE); };
 

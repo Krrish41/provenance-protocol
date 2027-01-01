@@ -93,22 +93,94 @@ export function metalWithLetters(canvas, renderer, more = {}) {
   return new MeshPhysicalMaterial({ color: '#aebbbd', metalness: 1, roughness: 0.36, map: texture, bumpMap: depth, bumpScale: 1.1, ...more });
 }
 
+/** Which way the fine grooves of a turned plate run at each point: around its middle. So it mirrors a lamp as a fan of light. */
+export function turnedGrooves(size = 256) {
+  const canvas = drawn(size, size, (context) => {
+    const image = context.createImageData(size, size);
+    for (let i = 0; i < size * size; i++) {
+      const angle = Math.atan2(size / 2 - 0.5 - Math.floor(i / size), (i % size) - size / 2 + 0.5);
+      image.data.set([127.5 - 127.5 * Math.sin(angle), 127.5 + 127.5 * Math.cos(angle), 255, 255], i * 4);
+    }
+    context.putImageData(image, 0, 0);
+  });
+  return new CanvasTexture(canvas);
+}
+
 /**
- * The back of a seal: a dark plate with an inlay that shines by itself. Light letters on dark metal can be read from every
- * side, while engraved ones vanish wherever the metal mirrors the dark part of the room.
+ * The back of a seal: a plate of dark titanium from the lathe, with letters of bright steel that stand out of it. Letters that
+ * only mirror the room vanish wherever it is dark, so they also shine a little by themselves. The colour of the seal is only
+ * in the thin line at the edge.
  */
-export function backWithInlay(canvas, renderer, { light }) {
-  const material = metalWithLetters(canvas, renderer, { color: '#2a3538', roughness: 0.5, bumpScale: 0.6, envMapIntensity: 0.7 });
+export function engravedBack(text, width, renderer, { light }, grooves) {
+  const letters = backLetters(text, width);
+  const layer = (draw) => {
+    const texture = new CanvasTexture(drawn(width, width, draw));
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return texture;
+  };
+  const rings = (context, [dark, bright]) => {
+    context.fillStyle = bright;
+    context.fillRect(0, 0, width, width);
+    context.strokeStyle = dark;
+    context.lineWidth = width / 1024;
+    for (let r = 3; r < 512; r += 3 + ((r * 7) % 5) / 2) {
+      context.globalAlpha = 0.35 + ((r * 13) % 10) / 16;
+      context.beginPath();
+      context.arc(width / 2, width / 2, (r * width) / 1024, 0, 2 * Math.PI);
+      context.stroke();
+    }
+    context.globalAlpha = 1;
+  };
+  /** The sheen of a turned plate: soft fans of light around its middle. `tones` are the darkest and the brightest one. */
+  const fans = (context, [low, high]) => {
+    const gradient = context.createConicGradient(0.7, width / 2, width / 2);
+    for (let i = 0; i <= 48; i++) {
+      const turn = (i / 48) * 2 * Math.PI;
+      const share = (0.5 + 0.5 * Math.cos(2 * turn)) ** 3 * 0.8 + (0.5 + 0.5 * Math.cos(3 * turn + 1.1)) ** 4 * 0.3;
+      const value = Math.round(low + (high - low) * Math.min(1, share));
+      gradient.addColorStop(i / 48, `rgb(${value * 0.9} ${value * 0.98} ${value})`);
+    }
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, width, width);
+  };
+  const face = layer((context) => {
+    rings(context, ['#7d898e', '#98a5aa']);
+    // The dark seam around a letter is the shadow at its foot.
+    context.filter = `brightness(0) blur(${width / 340}px)`;
+    for (let i = 0; i < 3; i++) context.drawImage(letters, 0, width / 400);
+    context.filter = 'none';
+    context.drawImage(letters, 0, 0);
+  });
+  face.colorSpace = SRGBColorSpace;
+  const depth = layer((context) => {
+    rings(context, ['#3a3a3a', '#444444']);
+    context.filter = `blur(${width / 700}px)`;
+    context.drawImage(letters, 0, 0);
+  });
+  const shine = layer((context) => {
+    fans(context, [26, 78]);
+    context.globalCompositeOperation = 'multiply';
+    rings(context, ['#a8a8a8', '#ffffff']);
+    context.globalCompositeOperation = 'source-over';
+    context.filter = `brightness(0) blur(${width / 340}px)`;
+    for (let i = 0; i < 3; i++) context.drawImage(letters, 0, width / 400);
+    context.filter = 'none';
+    context.drawImage(letters, 0, 0);
+  });
+  shine.colorSpace = SRGBColorSpace;
+  const material = new MeshPhysicalMaterial({
+    map: face, bumpMap: depth, bumpScale: 1.6, emissiveMap: shine, emissive: '#ffffff', emissiveIntensity: 0.62,
+    metalness: 1, roughness: 0.46, anisotropy: 0.7, anisotropyMap: grooves, envMapIntensity: 1,
+  });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.light = light;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 light;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += (1.0 - texture2D(map, vMapUv).r) * mix(light, vec3(1.0), 0.6) * 0.95;
-        // The plate takes a little of the light of its rim, or it would be a black hole.
-        totalEmissiveRadiance += light * 0.035 * smoothstep(0.0, 0.5, distance(vMapUv, vec2(0.5)));`);
+        float fromEdge = abs(distance(vMapUv, vec2(0.5)) - 0.468);
+        totalEmissiveRadiance += light * 0.55 * (1.0 - smoothstep(0.0015, 0.0045, fromEdge));`);
   };
-  material.customProgramCacheKey = () => 'inlay';
+  material.customProgramCacheKey = () => 'back';
   return material;
 }
 
@@ -129,24 +201,41 @@ function fitted(context, text, weight, size, width) {
   context.font = `${weight} ${size * share}px ${WIDE}`;
 }
 
-export const backLetters = ({ title, lines }, width = 1024) => drawn(width, width, (context) => {
+/** A name in one line, or in two if it would get too small. */
+function nameLines(name) {
+  const middle = name.length / 2;
+  const gaps = [...name.matchAll(/ /g)].map(({ index }) => index).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
+  return name.length > 12 && gaps.length ? [name.slice(0, gaps[0]), name.slice(gaps[0] + 1)] : [name];
+}
+
+/** The letters of the back in light steel on nothing. With lines, the first of them is the name and the largest. */
+const backLetters = ({ title, lines }, width) => drawn(width, width, (context) => {
   const size = 1024; // all numbers below are for this size
   context.scale(width / size, width / size);
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, size, size);
   if (!title) return;
-  context.fillStyle = '#000000';
+  context.fillStyle = '#eef4f4';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
+  const [name, address, chain] = lines;
+  if (!name) {
+    context.fontStretch = 'expanded';
+    fitted(context, title, 800, 150, size * 0.76);
+    context.fillText(title, size / 2, size / 2);
+    return;
+  }
+  fitted(context, title, 650, 62, size * 0.5);
+  context.fillText(title, size / 2, size * 0.185);
   context.fontStretch = 'expanded';
-  fitted(context, title, 800, 130, size * 0.76);
-  context.fillText(title, size / 2, size * 0.42);
+  const parts = nameLines(name);
+  const longest = parts.reduce((a, b) => (b.length > a.length ? b : a));
+  fitted(context, longest, 800, 138, size * 0.82);
+  parts.forEach((part, i) => context.fillText(part, size / 2, size * (0.375 + (i - (parts.length - 1) / 2) * 0.13), size * 0.84));
   context.fontStretch = 'normal';
   // An address is too long for one line that can be read.
-  lines.flatMap((line) => (/^0x/.test(line) ? [line.slice(0, 22), line.slice(22)] : [line])).forEach((line, i) => {
-    context.font = `600 46px ${/^[0-9a-fx]{20,}$/i.test(line) ? MONO : WIDE}`;
-    context.fillText(line, size / 2, size * (0.54 + i * 0.062), size * 0.8);
-  });
+  context.font = `650 64px ${MONO}`;
+  if (address) [address.slice(0, 21), address.slice(21)].forEach((line, i) => context.fillText(line, size / 2, size * (0.585 + i * 0.075)));
+  context.font = `650 62px ${WIDE}`;
+  if (chain) context.fillText(chain, size / 2, size * 0.795, size * 0.6);
 });
 
 /** A soft round light on black, for everything that shines. */
@@ -176,8 +265,8 @@ export function squareOf(picture, most = 1024) {
 
 /* ---------- Shapes ---------- */
 
-const rounded = (r, z, radius, from, to) => Array.from({ length: 7 }, (_, i) => {
-  const angle = from + ((to - from) * i) / 6;
+const rounded = (r, z, radius, from, to) => Array.from({ length: 5 }, (_, i) => {
+  const angle = from + ((to - from) * i) / 4;
   return new Vector2(r + Math.cos(angle) * radius, z + Math.sin(angle) * radius);
 });
 
@@ -190,7 +279,8 @@ export function ringGeometry() {
     ...rounded(outside - soft, -half + soft, soft, 0, -Math.PI / 2),
     ...rounded(inside + soft, -half + soft, soft, -Math.PI / 2, -Math.PI),
   ];
-  return new LatheGeometry([...outline, outline[0]], 128).rotateX(Math.PI / 2);
+  // Against the clock, or all surfaces would point into the metal. With fewer steps, the fans of light on it show them.
+  return new LatheGeometry([...outline, outline[0]].reverse(), 288).rotateX(Math.PI / 2);
 }
 
 /** A flat band. Its texture runs once around it, clockwise from the top, and the letters stand with their feet inside. */

@@ -9,7 +9,7 @@ import { useArrowKeys, useWalk } from '../../hooks/useWalk';
 import Hall from '../../seal/Hall';
 import { MARKETPLACE_ADDRESS } from '../../utils/contract';
 import { formatPrice } from '../../utils/format';
-import { clearOf } from '../../utils/glide';
+import { clearOf, eased } from '../../utils/glide';
 
 const STEP = 0.7; // the way from one piece to the next, in heights of the screen
 const NEAR = 8; // pieces before and after the present one. About six can be seen, see layout.js.
@@ -44,11 +44,11 @@ const Room = ({ list, count, buyingId, onBuy, children }) => {
   })), [near, seals]);
   const numbers = useMemo(() => nfts.map(({ tokenId }) => tokenId), [nfts]);
 
-  const walk = useWalk(track, { step: STEP, last, isStill, onPlace: (place, isAtOnce) => hall.current.go(place, isAtOnce) });
+  const walk = useWalk(track, { step: STEP, last, isStill, onPlace: (place, isAtOnce) => hall.current.go(eased(place, 0.16), isAtOnce) });
   const showText = useCallback((place) => {
     const nearest = Math.round(place);
     setCurrent(nearest);
-    text.current.style.opacity = clearOf(place - nearest);
+    text.current.style.opacity = clearOf(place - nearest, 0.17, 0.3);
   }, []);
   useArrowKeys((steps) => walk.current.by(steps));
 
@@ -69,9 +69,6 @@ const Room = ({ list, count, buyingId, onBuy, children }) => {
       if (!held.hasMoved) event.currentTarget.setPointerCapture(event.pointerId);
       window.scrollBy({ top: (held.last - event.clientX) * 1.4, behavior: 'instant' });
       Object.assign(held, { hasMoved: true, last: event.clientX });
-    },
-    onPointerUp() {
-      if (dragged.current?.hasMoved) walk.current.toNearest();
     },
     onClickCapture(event) {
       // The end of a drag is not a click on the seal below it.

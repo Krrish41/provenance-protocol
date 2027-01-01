@@ -80,7 +80,7 @@ const Opening = () => {
         address,
         light: piece.light,
         back,
-        size: [1, 3, 4, 6, 9].includes(tokenId) ? 4096 : 2048, // these come close to the camera
+        size: [1, 3, 6, 7, 9].includes(tokenId) ? 4096 : 2048, // these come close to the camera
         how: tokenId === 1 ? 'strike' : 'done',
       };
     }),
@@ -104,10 +104,10 @@ const Opening = () => {
     navigate('/mint');
   };
 
-  const walk = useWalk(track, { last: PARTS.length + 1, isStill, onPlace: (place, isAtOnce) => hall.current.go(eased(place), isAtOnce) });
+  const walk = useWalk(track, { last: PARTS.length + 1, isStill, onPlace: (place, isAtOnce) => hall.current.go(eased(place, 0.1), isAtOnce) });
 
   const showTexts = useCallback((place) => {
-    setIsOpen(place < 0.1);
+    setIsOpen(place < 0.11); // as long as the first text is there
     [...texts.current.children].forEach((element, index) => {
       const opacity = clearOf(place - index);
       if (element.style.opacity === `${opacity}`) return;
