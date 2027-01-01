@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { ImagePlus } from 'lucide-react';
 import UnderBar from '../layout/UnderBar';
 import Hash from '../ui/Hash';
-import { useMarketNfts } from '../../hooks/useMarket';
+import { usePresent } from '../../hooks/useMarket';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWalk } from '../../hooks/useWalk';
 import Hall from '../../seal/Hall';
@@ -14,6 +14,7 @@ import { carryPicture, hashOf } from '../../utils/ownPicture';
 import { KNOWN_PIECES, priceOf } from '../../utils/pieces';
 import { IMAGE_TYPES } from '../../utils/uploadRules';
 
+const NUMBERS = KNOWN_PIECES.map(({ tokenId }) => tokenId);
 const nameOf = (tokenId) => KNOWN_PIECES.find((piece) => piece.tokenId === tokenId);
 
 // Each part shows another piece. layout.js says which one and where it stands.
@@ -62,18 +63,18 @@ const Opening = () => {
   const [isOpen, setIsOpen] = useState(true);
   const [own, setOwn] = useState(null); // { file, url, hash }
   const [isOver, setIsOver] = useState(false);
-  const { nfts } = useMarketNfts();
+  const present = usePresent(NUMBERS);
   const navigate = useNavigate();
   const isStill = useReducedMotion();
 
   const pieces = useMemo(() => [
-    ...KNOWN_PIECES.map((piece) => {
+    ...KNOWN_PIECES.map((piece, index) => {
       const { tokenId, hash, picture, address, back } = piece;
-      const nft = nfts.find((item) => item.tokenId === tokenId);
+      const nft = present[index];
       return {
         id: tokenId,
         to: `/token/${tokenId}`,
-        name: nft && !nft.isPending && !nft.isFailed ? nft.name : piece.name,
+        name: nft?.name && !nft.isPending && !nft.isFailed ? nft.name : piece.name,
         price: priceOf(piece, nft),
         hash,
         picture,
@@ -85,7 +86,7 @@ const Opening = () => {
       };
     }),
     { id: OWN, hash: own?.hash, picture: own?.url, size: 4096, how: 'strike', back: 'Yours' },
-  ], [nfts, own]);
+  ], [present, own]);
 
   const ownUrl = own?.url;
   useEffect(() => () => { if (ownUrl) URL.revokeObjectURL(ownUrl); }, [ownUrl]);

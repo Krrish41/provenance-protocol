@@ -272,6 +272,27 @@ test('the start page tells what has happened last, from the explorer', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: 'Just arrived' })).toBeVisible();
 });
 
+test('the labels of the first screen know pieces that are sold or far down in the list', async ({ page, market, ipfs }) => {
+  await market.mint(market.seller, ipfs.addNft('The oldest'), '1.5');
+  await market.mint(market.seller, ipfs.addNft('Gone'));
+  await market.send(market.buyer, 'createMarketSale', [2n], parseEther('1'));
+  const uri = ipfs.addNft('One of many');
+  for (let i = 0; i < 24; i++) await market.mint(market.seller, uri); // one page of the market
+  const label = (tokenId) => page.locator('main section').first().locator(`a[href="/token/${tokenId}"]`);
+
+  await page.route(`${RPC}/**`, (route) => route.abort());
+  const noAnswer = page.waitForEvent('requestfailed', (request) => request.url().startsWith(RPC));
+  await page.goto('/');
+  await noAnswer;
+  await expect(label(2)).toHaveAttribute('aria-label', / SCAI at the mint$/);
+
+  await page.unroute(`${RPC}/**`);
+  await page.reload();
+  await expect(label(1)).toHaveAttribute('aria-label', /, 1\.5 SCAI$/);
+  await expect(label(2)).toHaveAttribute('aria-label', /, Not for sale$/);
+  await expect(label(3)).toHaveAttribute('aria-label', /, 1 SCAI$/);
+});
+
 test('the start page shows the last known state with its date while the explorer is down', async ({ page, explorer }) => {
   explorer.isDown = true;
   await page.goto('/');

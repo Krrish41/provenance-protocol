@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useConfig } from 'wagmi';
 import { MARKETPLACE_ADDRESS } from '../utils/contract';
@@ -86,24 +86,44 @@ export function useNft(tokenId) {
   return { nft: data === null ? null : nft, isPending, isError, refetch };
 }
 
-/** Some pieces by their numbers, in the same order. Only those that are not for sale and not part of the site are asked for one by one. */
-export function usePieces(tokenIds) {
+const dataOf = (results) => results.map(({ data }) => data);
+
+/** Asks for pieces one by one, as far as `isWanted` says so. In the same order: undefined without an answer, null if there is no such token. */
+function useItems(tokenIds, isWanted) {
   const config = useConfig();
-  const { nfts, isPending } = useMarketNfts();
-  const isMissing = (tokenId) => !knownPiece(tokenId) && !nfts.some((nft) => nft.tokenId === tokenId);
-  const items = useQueries({
+  return useQueries({
     queries: tokenIds.map((tokenId) => ({
       queryKey: marketKey('item', tokenId),
       queryFn: () => fetchItem(config, tokenId),
-      enabled: !isPending && isMissing(tokenId),
+      enabled: isWanted(tokenId),
       staleTime: FRESH_FOR,
       retry: false,
     })),
-    combine: (results) => tokenIds.map((tokenId, index) => results[index].data
-      ?? { tokenId, details: { name: knownPiece(tokenId)?.name ?? `Piece #${tokenId}` } }),
+    combine: dataOf,
   });
-  const found = useDetails(items);
-  return tokenIds.map((tokenId, index) => nfts.find((nft) => nft.tokenId === tokenId) ?? found[index]);
+}
+
+/** Some pieces by their numbers, in the same order. Only those that are not for sale and not part of the site are asked for one by one. */
+export function usePieces(tokenIds) {
+  const { nfts, isPending } = useMarketNfts();
+  const inMarket = (tokenId) => nfts.find((nft) => nft.tokenId === tokenId);
+  const items = useItems(tokenIds, (tokenId) => !isPending && !knownPiece(tokenId) && !inMarket(tokenId));
+  const found = useDetails(items.map((item, index) => item
+    ?? { tokenId: tokenIds[index], details: { name: knownPiece(tokenIds[index])?.name ?? `Piece #${tokenIds[index]}` } }));
+  return tokenIds.map((tokenId, index) => inMarket(tokenId) ?? found[index]);
+}
+
+/**
+ * The present state of some pieces, in the same order, or undefined while the network has not answered. What the first page
+ * of the market does not have is asked for one by one: it has been sold or taken back, or it is further down in the list.
+ */
+export function usePresent(tokenIds) {
+  const { nfts, isPending, isError } = useMarketNfts();
+  const items = useItems(tokenIds, (tokenId) => !isPending && !isError && !nfts.some((nft) => nft.tokenId === tokenId));
+  return useMemo(
+    () => tokenIds.map((tokenId, index) => nfts.find((nft) => nft.tokenId === tokenId) ?? items[index] ?? undefined),
+    [tokenIds, nfts, items],
+  );
 }
 
 /** What has happened to a piece since its mint, oldest first. */
