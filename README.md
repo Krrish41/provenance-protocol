@@ -2,7 +2,7 @@
 
 Provenance Protocol is an NFT marketplace on SCAI Mainnet. You mint an image as an NFT, sell it at a fixed price, and buy, resell or withdraw NFTs. One smart contract is both the token and the market, and it holds every listed NFT until the full price is paid.
 
-![The gallery on 1 January 2027: the newest NFT, "Paradox Engine", large at the top, below it "Genesis Anchor" and "Escrow Conduit", each with its price](docs/gallery.jpg)
+![The gallery on 1 January 2027 as a dark room: the seal of the newest NFT, "Paradox Engine", glows red in front, and the one of "Genesis Anchor" stands behind it above a floor that mirrors both](docs/gallery.jpg)
 
 *The gallery with the nine NFTs of 1 January 2027, taken with a test wallet on a local copy of the market.*
 
@@ -12,12 +12,14 @@ The first NFT was minted with MetaMask on 31 December 2026 in [this transaction]
 
 ## What You Can Do
 
+* Try it without a wallet. An image that you drop on the start page becomes a [seal](#the-seal) at once, and nothing is uploaded. One button takes the image along to the mint form.
 * Mint an image and list it in one step. The image goes to IPFS. The name, the description and the address of the image are stored in the token itself, so no other server is needed to read them.
 * Let the form suggest names that fit the main colours of your image. They come from a fixed list, and the image stays in the browser until you mint.
+* Walk through the gallery. It is a room through which you scroll, drag or go with the arrow keys, and a button shows it as a list instead.
 * Buy an NFT. It changes hands in the same transaction as the payment, and the seller gets the full price.
 * List an NFT that you bought here, or one that somebody sent to your wallet.
 * Take your NFT off the market at any time. It comes back to your wallet.
-* Follow an NFT from its mint to its owner. Each one has a page of its own, such as [number 1](https://provenance-protocol.vercel.app/token/1), with every sale and every transfer as one line.
+* Follow an NFT from its mint to its owner. Each one has a page of its own, such as [number 1](https://provenance-protocol.vercel.app/token/1), with every sale and every transfer as one line. The start page lists the last six events of the whole marketplace.
 * See what you own in the dashboard, also after a transfer outside the website. Beside your NFTs stands the pattern of your address, one ring for each of its 20 bytes.
 
 The site offers MetaMask, Rainbow and every other browser wallet that announces itself (EIP-6963). On a phone, a link opens the site inside the wallet app. Only minting, buying and the dashboard need a wallet, the rest is open to everyone.
@@ -28,11 +30,13 @@ On the website an NFT is called a piece.
 
 ### The Seal
 
-Every NFT is shown as a seal that turns with the mouse and can be spun by hand. Nothing on it is decoration: the 64 teeth of its edge are the 64 characters of the transaction that minted the NFT, from the shortest for `0` to the longest for `f`. The same characters are engraved in the ring, the picture lies under the glass, and the name and the contract are on the back.
+Every NFT has a seal. The 64 teeth of its edge are the 64 characters of the transaction that minted the NFT, from the shortest for `0` to the longest for `f`. The same characters are engraved in the ring, the picture lies under the glass, and the name and the contract are on the back. The seal shines in the strongest colour of its picture. On the page of the NFT it can be spun by hand.
+
+A seal made from your own image on the start page has the SHA-256 of the file as its edge, which also has 64 characters. The mint replaces it with the hash of the transaction.
 
 ![The page of the first NFT, "Contract Fingerprint": its seal of metal and glass, its price, its owner and the transaction of its mint](docs/market.png)
 
-It is drawn with three.js in a web worker, so the page stays quick while the graphics processor is still getting ready, and only while it is on the screen. A device without a graphics processor, or with a very slow one, shows the same seal as a flat drawing. With reduced motion switched on in the system, nothing moves by itself.
+The seals are drawn with three.js in a web worker, so the page stays quick while the graphics processor is still getting ready, and only while they are on the screen. A device without a graphics processor, or with a very slow one, shows them as flat drawings and the gallery as a list. With reduced motion switched on in the system, nothing moves by itself.
 
 ### What It Costs
 
@@ -70,7 +74,7 @@ Every case below has an automated test.
 ### Network and Wallet
 * When a SCAI node is slow or down, the site asks a second node as well and uses the first good answer.
 * If the network cannot be reached at all, the page says so and offers a retry. It never shows an empty marketplace instead.
-* The history and the teeth of the seal come from the explorer. If it does not answer, the page says that they are missing and offers to ask again. Buying works without it.
+* The history and the teeth of the seal come from the explorer. If it does not answer, the page says that they are missing and offers to ask again. Buying works without it. The start page then shows the last state that is part of the website, with its date.
 * A mint that gets no answer stops after 30 seconds and says so, before anything is uploaded or signed.
 * If an image does not load, the site tries other IPFS gateways. If all of them fail, only this image is missing, and a button tries again.
 * Broken data in one NFT affects only its own card.
