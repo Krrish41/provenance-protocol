@@ -5,6 +5,7 @@ import NFTList from '../components/ui/NFTList';
 import Showpiece from '../components/ui/Showpiece';
 import { useBuy } from '../hooks/useBuy';
 import { useMarketCount, useMarketNfts } from '../hooks/useMarket';
+import { formatPrice } from '../utils/format';
 
 /** The newest asset, large, at the entrance of the gallery. */
 const Featured = ({ nft, isBuying, onBuy }) => (
@@ -17,7 +18,7 @@ const Featured = ({ nft, isBuying, onBuy }) => (
         </Link>
       </h3>
       <p className={`mt-4 text-lg break-words line-clamp-5 ${nft.isPending || nft.isFailed ? 'text-mist' : ''}`}>{nft.description}</p>
-      <p className="mt-8 text-2xl font-bold text-white break-words">{nft.price} SCAI</p>
+      <p className="mt-8 text-2xl font-bold text-white break-words">{formatPrice(nft.price)} SCAI</p>
       <BuyButton nft={nft} isBuying={isBuying} onBuy={onBuy} className="mt-5 max-md:w-full" />
     </div>
   </article>

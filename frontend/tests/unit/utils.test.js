@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BaseError, ContractFunctionRevertedError, encodeErrorResult, HttpRequestError, parseEther, UserRejectedRequestError } from 'viem';
 import { describeError } from '../../src/utils/errors';
 import { firstAnswer } from '../../src/utils/firstAnswer';
+import { formatPrice } from '../../src/utils/format';
 import { contentUrls, imageUrls, ipfsPath } from '../../src/utils/ipfs';
 import { parsePrice } from '../../src/utils/market';
 import { createTokenUri, readMetadata, readTokenUri } from '../../src/utils/metadata';
@@ -10,6 +11,11 @@ import vercel from '../../vercel.json';
 
 const V0 = 'QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG';
 const V1 = 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi';
+
+describe('prices on the page', () => {
+  it.each([['0.01', '0.01'], ['999', '999'], ['1000', '1,000'], ['10000', '10,000'], ['1234567.0001234', '1,234,567.0001234']])(
+    'shows %s as %s', (price, shown) => expect(formatPrice(price)).toBe(shown));
+});
 
 describe('ipfs addresses', () => {
   it.each([

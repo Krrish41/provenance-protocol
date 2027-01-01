@@ -13,6 +13,7 @@ import Seal from '../seal/Seal';
 import { EXPLORER_URL, SCAI_CHAIN_ID } from '../utils/chain';
 import { MARKETPLACE_ADDRESS } from '../utils/contract';
 import { describeError } from '../utils/errors';
+import { formatPrice } from '../utils/format';
 import { askListingFee, checkCall, CHECK_TIME, parsePrice, switchToSCAI } from '../utils/market';
 import { createTokenUri } from '../utils/metadata';
 import { EXAMPLE_NAMES, suggestNames } from '../utils/suggestNames';
@@ -172,7 +173,7 @@ const Mint = () => {
           setStep(STEPS.CONFIRMING);
         },
       });
-      setMinted({ tokenId, name, price: formatEther(price) });
+      setMinted({ tokenId, name, price: formatPrice(formatEther(price)) });
       window.scrollTo({ top: 0 });
     } catch (error) {
       toast.error(describeError(error, 'Minting failed'));

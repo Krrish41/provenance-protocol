@@ -2,11 +2,14 @@
 
 Provenance Protocol is an NFT marketplace on SCAI Mainnet. You mint an image as an NFT, sell it at a fixed price, and buy, resell or withdraw NFTs. One smart contract is both the token and the market, and it holds every listed NFT until the full price is paid.
 
-![The page of the first NFT, "Contract Fingerprint": its seal of metal and glass, its price, its owner and the transaction of its mint](docs/market.png)
+![The gallery on 1 January 2027: the newest piece, "Paradox Engine", large at the top, below it "Genesis Anchor" and "Escrow Conduit", each with its price](docs/gallery.jpg)
+
+*The gallery with the nine NFTs of 1 January 2027, taken with a test wallet on a local copy of the market.*
 
 * **Website:** [provenance-protocol.vercel.app](https://provenance-protocol.vercel.app)
 * **Contract:** [`0x67c7Dcb2A1eD86a11aDCE6058a0B38C43bc091d2`](https://explorer.securechain.ai/address/0x67c7Dcb2A1eD86a11aDCE6058a0B38C43bc091d2#code) on SCAI Mainnet (chain ID 34), with verified source code on the explorer
 * **First NFT:** minted with MetaMask on 31 December 2026 in [this transaction](https://explorer.securechain.ai/tx/0xefb9c9ebf0e3f6dea166453b7078f9134cf88f9520bb8e8ca34486c985bc3a4a). The picture is drawn from the address of the contract.
+* **Tokens 2 to 9:** eight pieces from the first version of this contract, minted again on 1 January 2027. Each description names the old number.
 
 ## What You Can Do
 
@@ -24,6 +27,8 @@ Provenance Protocol is an NFT marketplace on SCAI Mainnet. You mint an image as 
 ### The Seal
 
 Every NFT is shown as a seal that turns with the mouse and can be spun by hand. Nothing on it is decoration: the 64 teeth of its edge are the 64 characters of the transaction that minted the NFT, from the shortest for `0` to the longest for `f`. The same characters are engraved in the ring, the picture lies under the glass, and the name and the contract are on the back.
+
+![The page of the first NFT, "Contract Fingerprint": its seal of metal and glass, its price, its owner and the transaction of its mint](docs/market.png)
 
 It is drawn with three.js in a web worker, so the page stays quick while the graphics processor is still getting ready, and only while it is on the screen. A device without a graphics processor, or with a very slow one, shows the same seal as a flat drawing. With reduced motion switched on in the system, nothing moves by itself.
 

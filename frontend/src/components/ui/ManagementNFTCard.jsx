@@ -7,6 +7,7 @@ import { ChevronDown, RefreshCw, Settings2 } from 'lucide-react';
 import NFTImage from './NFTImage';
 import { useListingFee } from '../../hooks/useMarket';
 import { useTransaction } from '../../hooks/useTransaction';
+import { formatPrice } from '../../utils/format';
 import { askListingFee, parsePrice } from '../../utils/market';
 
 const ManagementNFTCard = ({ item }) => {
@@ -91,14 +92,14 @@ const ManagementNFTCard = ({ item }) => {
         )}
       </div>
 
-      <div className="flex items-start justify-between gap-4 pt-4">
+      <div className="relative flex items-start justify-between gap-4 pt-4">
         <div className="min-w-0">
           <h3 className="text-xl font-bold text-white break-words">
             <Link to={page} className="inline-block min-h-11 min-w-11 py-1.5 -my-1.5 hover:text-lime transition-colors">
               <span className="line-clamp-2">{item.name}</span>
             </Link>
           </h3>
-          <p className="mt-1 text-lg break-words">{item.isListed ? `${item.price} SCAI` : 'Not for sale'}</p>
+          <p className="mt-1 text-lg break-words">{item.isListed ? `${formatPrice(item.price)} SCAI` : 'Not for sale'}</p>
         </div>
         <button type="button" onClick={() => setIsPanelOpen((open) => !open)} aria-expanded={isPanelOpen} className="btn shrink-0 !px-4">
           <Settings2 size={18} /> Manage

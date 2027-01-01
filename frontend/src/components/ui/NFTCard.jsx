@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import BuyButton from './BuyButton';
 import NFTImage from './NFTImage';
 import { useTilt } from '../../hooks/useTilt';
+import { formatPrice } from '../../utils/format';
 
 /** One asset in the gallery. The picture leans towards the mouse, and all of it is a link. */
 const NFTCard = ({ nft, isBuying, onBuy, className = '', pictureClass }) => {
@@ -16,14 +17,14 @@ const NFTCard = ({ nft, isBuying, onBuy, className = '', pictureClass }) => {
         {/* For the mouse. The keyboard uses the link in the title. */}
         <Link to={page} tabIndex={-1} aria-hidden="true" className="absolute inset-0" />
       </div>
-      <div className="flex items-start justify-between gap-4 pt-4">
+      <div className="relative flex items-start justify-between gap-4 pt-4">{/* "relative" keeps it above the shadow of the picture */}
         <div className="min-w-0">
           <h3 className="text-xl font-bold text-white break-words">
             <Link to={page} className="inline-block min-h-11 min-w-11 py-1.5 -my-1.5 hover:text-lime transition-colors">
               <span className="line-clamp-2">{nft.name}</span>
             </Link>
           </h3>
-          <p className="mt-1 text-lg text-silver break-words">{nft.price} SCAI</p>
+          <p className="mt-1 text-lg text-silver break-words">{formatPrice(nft.price)} SCAI</p>
           {nft.isFailed && <p className="mt-1 text-base text-mist">{nft.description}</p>}
         </div>
         <BuyButton nft={nft} isBuying={isBuying} onBuy={onBuy} className="shrink-0 !px-4" />

@@ -166,8 +166,10 @@ export const test = base.extend({
   // Fails the test on any uncaught error and on any error in the console, except files that a test makes unavailable and
   // three remarks: Firefox comments on how three.js fills its textures, WebKit takes the font twice.
   // The third, "juggler", is Playwright's own part of Firefox.
+  // Firefox also reports the fonts of the seal's worker. If a test leaves the page while they load, it names a cancelled
+  // request (status 2152398850 is NS_BINDING_ABORTED). "Invalid font descriptor" came only in such tests.
   page: async ({ page }, use) => {
-    const allowed = /Failed to load resource|ERR_FAILED|CORS request did not succeed|incurring lazy initialization|no further warnings will be reported for this WebGL context|WebGL context was lost|preloaded using link preload|chrome:\/\/juggler/;
+    const allowed = /downloadable font: download failed.*status=2152398850|Invalid font descriptor|Failed to load resource|ERR_FAILED|CORS request did not succeed|incurring lazy initialization|no further warnings will be reported for this WebGL context|WebGL context was lost|preloaded using link preload|chrome:\/\/juggler/;
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {

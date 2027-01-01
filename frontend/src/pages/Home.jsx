@@ -9,6 +9,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import Seal from '../seal/Seal';
 import { VIEW } from '../seal/shape';
 import { FIRST_TOKEN } from '../utils/firstToken';
+import { formatPrice } from '../utils/format';
 import { parsePrice } from '../utils/market';
 
 // Where the seal is during the five parts of the first scene. `left` and `up` go from -1 to 1, the edges of the screen.
@@ -207,7 +208,7 @@ const Price = () => {
   const [input, setInput] = useState('2.5');
   const listingFee = useListingFee();
   const price = parsePrice(input);
-  const amount = price ? formatEther(price) : null;
+  const amount = price ? formatPrice(formatEther(price)) : null;
   const line = amount?.length > 9 ? 'wrap-anywhere' : 'whitespace-nowrap';
 
   return (
@@ -254,7 +255,7 @@ const Newest = () => {
           <h2 className="display text-white">{nft ? 'Newest in the gallery' : 'Step into the gallery'}</h2>
           {nft && (
             <p className="mt-6 text-xl break-words line-clamp-4">
-              {nft.name}, for <strong className="text-white whitespace-nowrap">{nft.price} SCAI</strong>
+              {nft.name}, for <strong className="text-white whitespace-nowrap">{formatPrice(nft.price)} SCAI</strong>
             </p>
           )}
           <Link to="/explore" className="btn-main mt-8">Go to the gallery</Link>

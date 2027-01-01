@@ -14,7 +14,7 @@ import { useHistory, useNft } from '../hooks/useMarket';
 import { usePicture } from '../hooks/usePicture';
 import { useSlow } from '../hooks/useSlow';
 import Seal from '../seal/Seal';
-import { shorten } from '../utils/format';
+import { formatPrice, shorten } from '../utils/format';
 import { MARKETPLACE_ADDRESS } from '../utils/contract';
 import { FIRST_TOKEN } from '../utils/firstToken';
 
@@ -76,14 +76,14 @@ const Certificate = ({ tokenId, nft }) => {
           {asset ? (
             <div aria-busy={!nft} className="min-w-0">
               <p className="text-lg">Token {tokenId}</p>
-              <h1 className="mt-1 text-2xl md:text-3xl font-extrabold text-white break-words">{asset.name}</h1>
+              <h1 className="mt-1 text-2xl md:text-3xl font-extrabold text-white text-balance break-words">{asset.name}</h1>
               <p className={`mt-4 text-lg break-words max-w-2xl ${asset.isPending || asset.isFailed ? 'text-mist' : ''}`}>{asset.description}</p>
 
               <div className="mt-8 flex items-end justify-between gap-x-6 py-6 border-y border-line max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:py-4 max-lg:bg-deep max-lg:-mx-4 max-lg:px-4">
                 <div className="min-w-0">
                   <p className="text-base">Price</p>
                   {nft
-                    ? <p className="text-xl sm:text-2xl font-bold text-white break-words">{nft.isListed ? `${nft.price} SCAI` : 'Not for sale'}</p>
+                    ? <p className="text-xl sm:text-2xl font-bold text-white break-words">{nft.isListed ? `${formatPrice(nft.price)} SCAI` : 'Not for sale'}</p>
                     : <Waiting what="price and owner" className="text-lg text-white min-h-9" />}
                 </div>
                 {nft?.isListed && <BuyButton nft={nft} isBuying={buyingId === nft.tokenId} onBuy={buy} className="shrink-0 sm:min-w-44" />}

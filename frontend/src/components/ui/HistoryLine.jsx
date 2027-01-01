@@ -2,15 +2,15 @@ import { useEffect, useRef } from 'react';
 import { getAddress } from 'viem';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { EXPLORER_URL } from '../../utils/chain';
-import { formatTime, shorten } from '../../utils/format';
+import { formatPrice, formatTime, shorten } from '../../utils/format';
 
 const STEP = 168; // the height of one event
 const [WIDTH, LEFT, RIGHT] = [120, 14, 106]; // of the line, which swings from side to side
 
 const TITLES = {
   minted: () => 'Minted',
-  listed: ({ price }) => `Put up for sale at ${price}\u00a0SCAI`,
-  sold: ({ price }) => `Sold for ${price}\u00a0SCAI`,
+  listed: ({ price }) => `Put up for sale at ${formatPrice(price)}\u00a0SCAI`,
+  sold: ({ price }) => `Sold for ${formatPrice(price)}\u00a0SCAI`,
   unlisted: () => 'Taken off the market',
   sent: () => 'Sent to another wallet',
 };
@@ -31,7 +31,7 @@ const HistoryLine = ({ events, owner, isListed, price }) => {
   const isStill = useReducedMotion();
   const entries = [
     ...events.map((event) => ({ ...event, title: TITLES[event.kind](event), who: `${WHO[event.kind]} ${shorten(getAddress(event.who))}` })),
-    { isNow: true, title: isListed ? `For sale now at ${price}\u00a0SCAI` : 'Not for sale now', who: `owned by ${shorten(getAddress(owner))}` },
+    { isNow: true, title: isListed ? `For sale now at ${formatPrice(price)}\u00a0SCAI` : 'Not for sale now', who: `owned by ${shorten(getAddress(owner))}` },
   ];
   const height = (entries.length - 1) * STEP + 44;
 

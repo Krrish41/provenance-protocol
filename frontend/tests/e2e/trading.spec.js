@@ -109,6 +109,18 @@ test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, b
   expect(await market.read('ownerOf', [1n])).toBe(market.buyer);
 });
 
+test('a price with a comma is paid to the last digit', async ({ page, market, ipfs }) => {
+  await market.mint(market.seller, ipfs.addNft('Costly'), '1234.5');
+  await addWallet(page, market.buyer);
+  await page.goto('/explore');
+  await connect(page);
+  await expect(page.getByText('1,234.5 SCAI')).toBeVisible();
+  const before = await chain.getBalance({ address: market.seller });
+  await page.getByRole('button', { name: 'Buy Asset' }).click();
+  await expect(page.getByText('Purchase successful!')).toBeVisible();
+  expect(await chain.getBalance({ address: market.seller }) - before).toBe(parseEther('1234.5'));
+});
+
 test('explains when somebody else was faster', async ({ page, market, ipfs }) => {
   await market.mint(market.seller, ipfs.addNft('Popular'));
   await addWallet(page, market.buyer);
