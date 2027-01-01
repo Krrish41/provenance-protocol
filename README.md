@@ -1,7 +1,5 @@
 # Provenance Protocol
 
-[![Tests](https://github.com/Krrish41/provenance-protocol/actions/workflows/tests.yml/badge.svg)](https://github.com/Krrish41/provenance-protocol/actions/workflows/tests.yml)
-
 Provenance Protocol is an NFT marketplace on SCAI Mainnet. You mint an image as an NFT, sell it at a fixed price, and buy, resell or withdraw NFTs. One smart contract is both the token and the market, and it holds every listed NFT until the full price is paid.
 
 ![The page of the first NFT, "Contract Fingerprint": its seal of metal and glass, its price, its owner and the transaction of its mint](docs/market.png)
@@ -13,11 +11,12 @@ Provenance Protocol is an NFT marketplace on SCAI Mainnet. You mint an image as 
 ## What You Can Do
 
 * **Mint and list in one step.** The image goes to IPFS. The name, the description and the address of the image are stored in the token itself, so no other server is needed to read them.
+* **Get ideas for the name.** The form suggests names that fit the main colours of your image. They come from a fixed list, and the image stays in the browser until you mint.
 * **Buy.** The NFT and the payment change hands in one transaction. The seller gets the full price.
 * **Sell again.** You can list an NFT you bought here, and also one that somebody sent to your wallet.
 * **Take an NFT off the market** at any time. It comes back to your wallet.
 * **Follow a piece from its mint to its owner.** Every NFT has a page of its own, such as [token 1](https://provenance-protocol.vercel.app/token/1), with every sale and every transfer as one line.
-* **See what you own.** The dashboard shows your listings and the NFTs in your wallet, also after a transfer outside the website.
+* **See what you own.** The dashboard shows your listings and the NFTs in your wallet, also after a transfer outside the website. Beside them stands the pattern of your address, one ring for each of its 20 bytes.
 * **Use your own wallet.** The site offers MetaMask, Rainbow and every other browser wallet that announces itself (EIP-6963). On a phone, a link opens the site inside the wallet app.
 * **Look around without a wallet.** Only minting, buying and the dashboard need one.
 * **Work with the keyboard or by touch.** Connecting, buying and listing work without a mouse, and every page fits a screen 360 px wide.

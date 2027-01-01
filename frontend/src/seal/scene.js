@@ -161,8 +161,8 @@ function glassGeometry() {
   return new LatheGeometry(profile, 128).rotateX(Math.PI / 2);
 }
 
-/** The picture of token 1 in enamel: every segment of its rings stands out of the ground. */
-function reliefGeometry(address) {
+/** The fingerprint of an address in enamel, one shape for each ring. Every segment that is on stands out of the ground. */
+function reliefGeometries(address) {
   const [dark, bright, empty] = [new Color('#2f8f88'), new Color('#66fcf1'), new Color('#16262a')];
   const parts = fingerprint(address).map(({ inside, outside, from, to, isOn, brightness }) => {
     const shape = new Shape();
@@ -176,7 +176,16 @@ function reliefGeometry(address) {
   });
   const middle = new CylinderGeometry(34 / 600, 34 / 600, 0.04, 48).rotateX(Math.PI / 2).translate(0, 0, 0.02).toNonIndexed();
   middle.setAttribute('color', new Float32BufferAttribute(Array.from({ length: middle.attributes.position.count }, () => bright.toArray()).flat(), 3));
-  return mergeGeometries([...parts, middle]);
+  const rings = Array.from({ length: parts.length / 8 }, (_, ring) => mergeGeometries(parts.slice(ring * 8, ring * 8 + 8)));
+  return [...rings, middle];
+}
+
+/** How far a ring has turned: like a combination lock, one after the other from the inside, with a rest in between. */
+function searchAngle(ring, time) {
+  const turns = Math.max(0, time - 900 - ring * 110) / 4200;
+  const share = Math.min(1, (turns % 1) * 2.4);
+  const eased = share * share * (3 - 2 * share);
+  return (ring % 2 ? 1 : -1) * (Math.floor(turns) + eased) * (1 + ((ring * 3) % 5)) * (Math.PI / 4);
 }
 
 /** The middle of a picture as a square, not larger than needed. */
@@ -274,6 +283,7 @@ export function createSeal(canvas, size) {
   let isStill = false;
   let lengths = null;
   let cutSince = null;
+  let searching = null; // { rings, since }
   let frame = 0;
   let lastTime = 0;
   let slowFrames = 0;
@@ -322,6 +332,7 @@ export function createSeal(canvas, size) {
     layers.picture.position.z = apart * 0.62;
     layers.ring.position.z = apart * -0.1;
     layers.back.position.z = apart * -0.85;
+    if (searching && !isStill) searching.rings.forEach((ring, index) => { ring.rotation.z = searchAngle(index, time - searching.since); });
 
     let light = 14;
     if (cutSince !== null) {
@@ -429,10 +440,14 @@ export function createSeal(canvas, size) {
       Object.assign(enamel, { map: plain, emissiveMap: plain, emissiveIntensity: 0 });
       wake();
     },
-    setRelief(address) {
-      const relief = new Mesh(reliefGeometry(address), new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12, emissive: '#66fcf1', emissiveIntensity: 0.07 }));
-      relief.position.z = 0.022;
-      layers.picture.add(relief);
+    /** With `isSearching` the rings turn as if they were looking for their address. */
+    setRelief(address, isSearching) {
+      const material = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12, emissive: '#66fcf1', emissiveIntensity: 0.07 });
+      const shapes = reliefGeometries(address);
+      const reliefs = (isSearching ? shapes : [mergeGeometries(shapes)]).map((shape) => new Mesh(shape, material));
+      reliefs.forEach((relief) => { relief.position.z = 0.022; });
+      layers.picture.add(...reliefs);
+      searching = isSearching ? { rings: reliefs, since: performance.now() } : null;
       wake();
     },
     setHash(hash, isNew) {

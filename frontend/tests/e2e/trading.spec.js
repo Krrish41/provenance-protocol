@@ -29,6 +29,26 @@ async function openPanel(page, name) {
 
 const submit = (page) => page.getByRole('button', { name: 'Mint & List Asset' }).click();
 
+test('the form suggests names from the colours of the picture', async ({ page, market }) => {
+  await openMintForm(page, market.seller);
+  const name = page.getByLabel('Asset Name');
+  const example = await name.getAttribute('placeholder');
+  await expect(name).not.toHaveAttribute('placeholder', example); // it changes by itself
+  await page.getByLabel('Image', { exact: true }).setInputFiles(image);
+  const ideas = page.getByRole('group', { name: 'Names that fit the colours of your image' });
+  const first = await ideas.getByRole('button').first().textContent();
+  await ideas.getByRole('button', { name: 'Other names' }).click();
+  await expect(ideas.getByRole('button', { name: first, exact: true })).toHaveCount(0);
+  const chosen = await ideas.getByRole('button').nth(1).textContent();
+  await ideas.getByRole('button').nth(1).click();
+  await expect(name).toHaveValue(chosen);
+  await name.fill('My own name');
+  await expect(ideas).toHaveCount(0);
+
+  await page.goto('/my-provenance');
+  await expect(page.getByRole('img', { name: 'The pattern of your address' }).locator('path').first()).toBeVisible();
+});
+
 test('mint, buy, list again and cancel', async ({ page, context, market, ipfs, browserName }) => {
   await openMintForm(page, market.seller);
   await expect(page.getByText('Listing fee: 0.025 SCAI')).toBeVisible();

@@ -17,10 +17,11 @@ const loadPicture = (url) => new Promise((resolve, reject) => {
  * there until the real one is complete, and stays if the device or the picture does not allow it.
  *
  * `hash` is the transaction that made the token, or null for a smooth edge. With `isNew` its teeth are cut in front of
- * the visitor. The middle shows a `picture` or the fingerprint of an `address`. `back` is the text on its back: a title
- * and more lines. While `isWaiting`, the drawing stays, because the hash or picture is about to come. Through `ref`, a page can move it (see move() in scene.js) and turn it over.
+ * the visitor. The middle shows a `picture` or the fingerprint of an `address`, whose rings turn while it `isSearching`.
+ * `back` is the text on its back: a title and more lines. While `isWaiting`, the drawing stays, because the hash or
+ * picture is about to come. Through `ref`, a page can move it (see move() in scene.js) and turn it over.
  */
-const Seal = ({ ref, hash = null, isNew = false, picture, address, back = '', label, isWaiting = false, onSolid, className = '' }) => {
+const Seal = ({ ref, hash = null, isNew = false, picture, address, isSearching = false, back = '', label, isWaiting = false, onSolid, className = '' }) => {
   const box = useRef(null);
   const flatGroup = useRef(null);
   const pose = useRef({});
@@ -58,7 +59,7 @@ const Seal = ({ ref, hash = null, isNew = false, picture, address, back = '', la
 
   useEffect(() => { scene?.setStill(isStill); }, [scene, isStill]);
   useEffect(() => { scene?.setHash(hash, isNew); }, [scene, hash, isNew]);
-  useEffect(() => { if (address) scene?.setRelief(address); }, [scene, address]);
+  useEffect(() => { if (address) scene?.setRelief(address, isSearching); }, [scene, address, isSearching]);
   useEffect(() => {
     const [title, ...lines] = back.split('\n');
     scene?.setBack({ title, lines });

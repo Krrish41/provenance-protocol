@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { formatEther } from 'viem';
 import { useConfig, useConnection } from 'wagmi';
 import toast from 'react-hot-toast';
-import { CheckCircle2, ImagePlus, Loader2 } from 'lucide-react';
+import { CheckCircle2, ImagePlus, Loader2, RefreshCw } from 'lucide-react';
 import ConnectPrompt from '../components/ui/ConnectPrompt';
 import Hash from '../components/ui/Hash';
 import { useListingFee, useSendCall } from '../hooks/useMarket';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSlow } from '../hooks/useSlow';
 import Seal from '../seal/Seal';
 import { EXPLORER_URL, SCAI_CHAIN_ID } from '../utils/chain';
@@ -14,6 +15,7 @@ import { MARKETPLACE_ADDRESS } from '../utils/contract';
 import { describeError } from '../utils/errors';
 import { askListingFee, checkCall, CHECK_TIME, parsePrice, switchToSCAI } from '../utils/market';
 import { createTokenUri } from '../utils/metadata';
+import { EXAMPLE_NAMES, suggestNames } from '../utils/suggestNames';
 import { prepareImage, uploadImage } from '../utils/upload';
 import { IMAGE_TYPES } from '../utils/uploadRules';
 
@@ -55,6 +57,35 @@ const STEPS = {
   },
 };
 
+/** An example for the empty field: another one at every visit, and a new one every few seconds. */
+function useExampleName(isWanted) {
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * EXAMPLE_NAMES.length));
+  const isStill = useReducedMotion();
+  useEffect(() => {
+    if (!isWanted || isStill) return;
+    const timer = setInterval(() => setIndex((last) => (last + 1) % EXAMPLE_NAMES.length), 3500);
+    return () => clearInterval(timer);
+  }, [isWanted, isStill]);
+  return EXAMPLE_NAMES[index];
+}
+
+const IDEAS_AT_ONCE = 3;
+
+const NameIdeas = ({ names, onChoose }) => {
+  const [first, setFirst] = useState(0);
+  return (
+    <div role="group" aria-label="Names that fit the colours of your image" className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="text-base mr-1 basis-full sm:basis-auto">From its colours:</span>
+      {names.slice(first, first + IDEAS_AT_ONCE).map((name) => (
+        <button key={name} type="button" onClick={() => onChoose(name)} className="min-h-11 px-3 rounded-lg border border-line text-base text-lime hover:border-lime transition-colors cursor-pointer">{name}</button>
+      ))}
+      <button type="button" aria-label="Other names" onClick={() => setFirst((first + IDEAS_AT_ONCE) % names.length)} className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-lime hover:bg-lime/15 cursor-pointer">
+        <RefreshCw size={18} />
+      </button>
+    </div>
+  );
+};
+
 const Label = ({ htmlFor, children }) => <label htmlFor={htmlFor} className="block mb-2 text-base font-semibold text-white">{children}</label>;
 
 const Mint = () => {
@@ -69,6 +100,8 @@ const Mint = () => {
   const [step, setStep] = useState(null);
   const [txHash, setTxHash] = useState(null);
   const [minted, setMinted] = useState(null); // { tokenId, name, price }
+  const [ideas, setIdeas] = useState([]);
+  const exampleName = useExampleName(!form.name && !ideas.length);
   const latestChoice = useRef(0);
   const isSlow = useSlow(step?.text ?? null, 8000);
 
@@ -90,6 +123,10 @@ const Mint = () => {
       if (choice !== latestChoice.current) return; // another file was chosen in the meantime
       setImage({ file: prepared.file, url: URL.createObjectURL(prepared.file) });
       if (prepared.notice) toast(prepared.notice);
+      // Without "await": the ideas are an extra, and minting does not wait for them.
+      suggestNames(prepared.file).catch(() => []).then((names) => {
+        if (choice === latestChoice.current) setIdeas(names);
+      });
     } catch (error) {
       if (choice === latestChoice.current) toast.error(error.message);
     } finally {
@@ -144,6 +181,7 @@ const Mint = () => {
     setTxHash(null);
     setForm(EMPTY_FORM);
     setImage(null);
+    setIdeas([]);
   };
 
   if (!isConnected) {
@@ -181,7 +219,10 @@ const Mint = () => {
             <form noValidate onSubmit={handleSubmit} className="mt-8 md:mt-10 space-y-6 max-w-2xl">
               <div>
                 <Label htmlFor="mint-name">Asset Name</Label>
-                <input id="mint-name" disabled={isWorking} maxLength={120} placeholder="Sunset over Vellore" className="field" onChange={setField('name')} value={form.name} />
+                <input id="mint-name" disabled={isWorking} maxLength={120} placeholder={ideas[0] ?? exampleName} className="field" onChange={setField('name')} value={form.name} />
+                {!isWorking && ideas.length > 0 && (!form.name || ideas.includes(form.name)) && (
+                  <NameIdeas key={imageUrl} names={ideas} onChoose={(name) => setForm({ ...form, name })} />
+                )}
               </div>
 
               <div>
