@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { galleryLayout, homeLayout, OWN, project, pullInto } from '../../src/seal/layout';
+import { galleryLayout, homeLayout, isInPicture, OWN, project } from '../../src/seal/layout';
 import { lightOf } from '../../src/seal/light';
+import { clearAt } from '../../src/seal/shape';
 import { formatAgo } from '../../src/utils/format';
 import { latestOf } from '../../src/utils/history';
 import { carryPicture, hashOf, takeCarriedPicture } from '../../src/utils/ownPicture';
@@ -38,14 +39,22 @@ describe('the places in the hall', () => {
     expect(places[51]).toBeDefined(); // the piece at place 50
   });
 
-  it.each(Object.entries(SCREENS))('every seal of the start page comes wholly into the picture once, on a %s screen', (_, aspect) => {
+  it.each(Object.entries(SCREENS))('on the start page several seals can be seen well enough to light up, on a %s screen', (_, aspect) => {
     const { view, places } = homeLayout(0, aspect);
-    for (const { tokenId } of KNOWN_PIECES) {
-      const spot = places[tokenId];
-      const pull = pullInto(view, spot, aspect);
-      const at = project(view, pull ? { ...spot, x: spot.x + pull.pullX, y: spot.y + pull.pullY, z: spot.z + pull.pullZ } : spot, aspect);
-      expect(Math.min(at.left, 1 - at.left) * aspect, `piece ${tokenId}`).toBeGreaterThan(at.radius * 0.85);
-      expect(at.top, `piece ${tokenId}`).toBeGreaterThan(at.radius * 0.85);
+    const seen = KNOWN_PIECES.map(({ tokenId }) => tokenId).filter((id) => isInPicture(view, places[id], aspect));
+    expect(seen).toContain(KNOWN_PIECES[0].tokenId); // it is the first to light up
+    expect(seen.length).toBeGreaterThan(3);
+    expect(isInPicture(view, places[OWN], aspect)).toBe(false);
+  });
+
+  it('the fog hides what is far away and nothing that is near', () => {
+    expect([0, 13, 20, 27, 90].map(clearAt)).toEqual([1, 1, 0.5, 0, 0]);
+  });
+
+  it('the first drawing of every known piece has its colour already', () => {
+    for (const { tokenId, light } of KNOWN_PIECES) {
+      expect(light, `piece ${tokenId}`).toHaveLength(3);
+      expect(Math.max(...light), `piece ${tokenId}`).toBeGreaterThan(0.9);
     }
   });
 

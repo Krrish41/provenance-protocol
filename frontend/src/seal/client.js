@@ -13,10 +13,28 @@ export function canDrawSeals() {
   return canDraw;
 }
 
-const sizeOf = (box) => ({ width: box.clientWidth, height: box.clientHeight, ratio: Math.min(window.devicePixelRatio, 1.5) });
+const sizeOf = ({ clientWidth, clientHeight }) => ({ width: clientWidth, height: clientHeight, ratio: Math.min(window.devicePixelRatio, 1.5) });
+
+/** A worker that builds a scene for a new canvas. `heard` holds what it says until somebody listens. */
+function openScene(kind, size) {
+  const canvas = Object.assign(document.createElement('canvas'), { className: 'absolute inset-0 w-full h-full transition-opacity duration-300' });
+  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  const heard = [];
+  worker.onmessage = ({ data }) => heard.push(data);
+  worker.onerror = () => heard.push('failed');
+  const offscreen = canvas.transferControlToOffscreen();
+  worker.postMessage(['start', { canvas: offscreen, kind, ...size }], [offscreen]);
+  return { kind, canvas, worker, heard };
+}
+
+let prepared = null;
+/** Builds a scene that fills the window, before the page that will show it is there. */
+export function prepareScene(kind) {
+  if (isPossible()) prepared = openScene(kind, sizeOf(document.documentElement));
+}
 
 const ORDERS = [
-  'run', 'setStill', 'look', 'view', 'add', 'remove', 'move', 'hold', 'drag', 'letGo', 'turnOver', 'clearPicture', 'setRelief',
+  'run', 'setStill', 'look', 'arrange', 'go', 'add', 'remove', 'move', 'hold', 'drag', 'letGo', 'turnOver', 'clearPicture', 'setRelief',
   'setHash', 'setBack', 'strike',
 ];
 
@@ -30,9 +48,9 @@ export function startScene(box, kind, { onReady, onFail }) {
     onFail();
     return () => {};
   }
-  const canvas = Object.assign(document.createElement('canvas'), { className: 'absolute inset-0 w-full h-full transition-opacity duration-300' });
+  const { canvas, worker, heard } = prepared?.kind === kind ? prepared : openScene(kind, sizeOf(box));
+  if (prepared?.canvas === canvas) prepared = null;
   box.append(canvas);
-  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   const waiting = { picture: [], shown: [] }; // the worker answers in the order of the questions
 
   const stop = () => {
@@ -48,11 +66,10 @@ export function startScene(box, kind, { onReady, onFail }) {
   };
   const send = (action, ...values) => worker.postMessage([action, ...values]);
 
-  worker.onerror = fail;
-  worker.onmessage = ({ data }) => {
-    if (data === 'failed') fail();
-    waiting[data]?.shift()?.();
-    if (data === 'ready') {
+  const hear = (answer) => {
+    if (answer === 'failed') fail();
+    waiting[answer]?.shift()?.();
+    if (answer === 'ready') {
       onReady({
         ...Object.fromEntries(ORDERS.map((action) => [action, (...values) => send(action, ...values)])),
         resize: () => send('resize', sizeOf(box)),
@@ -72,8 +89,8 @@ export function startScene(box, kind, { onReady, onFail }) {
       });
     }
   };
-
-  const offscreen = canvas.transferControlToOffscreen();
-  worker.postMessage(['start', { canvas: offscreen, kind, ...sizeOf(box) }], [offscreen]);
+  worker.onerror = fail;
+  worker.onmessage = ({ data }) => hear(data);
+  heard.forEach(hear);
   return stop;
 }

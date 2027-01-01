@@ -133,7 +133,7 @@ const Seal = ({ ref, hash = null, isNew = false, picture, light, address, isSear
       aria-hidden={label ? undefined : true}
       className={`select-none ${isSolid ? 'cursor-grab active:cursor-grabbing touch-pan-y' : '[&>canvas]:opacity-0'} ${className}`}
     >
-      <SealFlat hash={hash} picture={picture} address={address} className={`absolute inset-0 w-full h-full ${isSolid ? 'opacity-0 transition-opacity delay-300' : ''}`} />
+      <SealFlat hash={hash} picture={picture} address={address} light={light} className={`absolute inset-0 w-full h-full ${isSolid ? 'opacity-0 transition-opacity delay-300' : ''}`} />
     </div>
   );
 };

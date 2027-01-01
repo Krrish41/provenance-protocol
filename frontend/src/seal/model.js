@@ -6,7 +6,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lightOfPicture, NO_LIGHT, RELIEF_LIGHT } from './light';
 import {
-  backLetters, bandGeometry, drawn, glassGeometry, HALF_THICKNESS, hashLetters, lightItself, metalWithLetters,
+  backLetters, backWithInlay, bandGeometry, drawn, glassGeometry, HALF_THICKNESS, hashLetters, lightItself, metalWithLetters,
   reliefGeometries, ringGeometry, searchAngle, softLight, squareOf, toothGeometry,
 } from './parts';
 import { RING_INSIDE, RING_OUTSIDE, STRIKE, TEETH, toothAngle, toothLengths } from './shape';
@@ -45,6 +45,19 @@ export function createShared(renderer) {
   };
 }
 
+/** The enamel of a fingerprint. The segments that are on glow in their own colour, like the other pictures do. */
+export function reliefMaterial({ glow }) {
+  const material = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.glow = glow;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float glow;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vColor.g * glow * 1.15;');
+  };
+  material.customProgramCacheKey = () => 'relief';
+  return material;
+}
+
 /**
  * `widest` is the width of the lettering in pixels: 8192 for a seal that fills the screen. `halo` is the size of the
  * light in the haze behind it, in radii.
@@ -80,7 +93,7 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
   lens.renderOrder = 2;
   layers.glass.add(lens);
 
-  const back = new Mesh(shared.backDisc, metalWithLetters(backLetters({ title: '', lines: [] }, 32), renderer));
+  const back = new Mesh(shared.backDisc, backWithInlay(backLetters({ title: '', lines: [] }, 32), renderer, own));
   back.position.z = -0.12;
   const plate = new Mesh(shared.plate, metal);
   plate.position.z = -0.083;
@@ -96,8 +109,7 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
   const object = new Group();
   object.add(haze, body, flash);
 
-  // `pullX`, `pullY` and `pullZ` bring a seal into the picture for a while, away from its place.
-  const now = { spin: 0, apart: 0, scale: 1, turn: 0, tilt: 0, x: 0, y: 0, z: 0, pullX: 0, pullY: 0, pullZ: 0, rise: 0, bright: 0 };
+  const now = { spin: 0, apart: 0, scale: 1, turn: 0, tilt: 0, x: 0, y: 0, z: 0, rise: 0, bright: 0 };
   const goal = { ...now };
   let speed = 0; // of a spin by hand
   let isHeld = false;
@@ -159,9 +171,7 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
       }
       let moved = 0;
       for (const key of Object.keys(now)) {
-        // First to the front and then to the side, and back the other way, so that no seal goes through another one.
-        const pull = (key === 'pullZ') === !!goal.pullZ ? 260 : 800;
-        const pace = key === 'spin' ? 220 : key === 'bright' ? 420 : key.startsWith('pull') ? pull : 160;
+        const pace = key === 'spin' ? 220 : key === 'bright' ? 420 : 160;
         const by = (goal[key] - now[key]) * (isStill ? 1 : 1 - Math.exp(-passed / pace));
         now[key] += by;
         moved += Math.abs(by);
@@ -182,7 +192,7 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
         0,
       );
       const drift = Math.sin(wave / 1900) * sway.drift * moving;
-      object.position.set(now.x + now.pullX, now.y + now.pullY + drift, now.z + now.pullZ + fall * (struckAt === null && !isBlank ? 0 : 0.6));
+      object.position.set(now.x, now.y + drift, now.z + fall * (struckAt === null && !isBlank ? 0 : 0.6));
       body.scale.setScalar(now.scale * (1 + now.rise * 0.07));
       layers.glass.position.z = now.apart * 1.35;
       layers.picture.position.z = now.apart * 0.62;
@@ -203,7 +213,8 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
       }
 
       const flicker = 1 + Math.sin(wave / 870) * 0.035 * moving;
-      const shown = (isBlank || since < STRIKE.hit ? 0.12 : 1) * now.bright;
+      // While the press comes down, the light goes out.
+      const shown = (since < STRIKE.hit ? 1 - 0.88 * clamp(since / 140) : 1) * now.bright;
       own.glow.value = shown * flicker * (1 + now.rise * 0.5) + isHot * 3;
       enamel.emissiveIntensity = hasPicture ? shown * (0.78 + now.rise * 0.25) + isHot * 2.2 : 0;
       if (haze.visible) {
@@ -252,15 +263,7 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
     /** With `isSearching` the rings turn as if they were looking for their address. */
     setRelief(address, isSearching) {
       removeRelief();
-      const material = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
-      // The segments that are on glow in their own colour, like the other pictures do.
-      material.onBeforeCompile = (shader) => {
-        shader.uniforms.glow = own.glow;
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float glow;')
-          .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vColor.g * glow * 1.15;');
-      };
-      material.customProgramCacheKey = () => 'relief';
+      const material = reliefMaterial(own);
       const shapes = reliefGeometries(address);
       const reliefs = (isSearching ? shapes : [mergeGeometries(shapes)]).map((shape) => new Mesh(shape, material));
       reliefs.forEach((relief) => { relief.position.z = 0.022; });
@@ -296,7 +299,7 @@ export function createModel(shared, { widest = 2048, halo = 0, phase = 0 } = {})
       placeTeeth(0);
       own.sweep.value = 0;
     },
-    setBack(text) { replace(back, metalWithLetters(backLetters(text, widest > 2048 ? 1024 : 512), renderer,{ bumpScale: 0.6 })); },
+    setBack(text) { replace(back, backWithInlay(backLetters(text, widest > 2048 ? 1024 : 512), renderer, own)); },
 
     dispose() {
       removeRelief();

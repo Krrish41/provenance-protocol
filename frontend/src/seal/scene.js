@@ -6,13 +6,15 @@ import {
   TetrahedronGeometry, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { isDrawnInSoftware } from './isDrawnInSoftware';
-import { createModel, createShared } from './model';
+import { follow, layoutOf, PARALLAX } from './layout';
+import { createModel, createShared, reliefMaterial } from './model';
 import { studio } from './parts';
-import { FLOOR, GROUND, HALL_ANGLE, STRIKE } from './shape';
+import { FLOOR, FOG, GROUND, HALL_ANGLE, STRIKE } from './shape';
 
 const [VIEW_ANGLE, DISTANCE] = [26, 7.6]; // at this distance the camera sees what VIEW in shape.js says
 const TOO_SLOW = 80; // ms for one picture
 const MOST_LIGHTS = 12;
+const REORDER = 900; // ms in which the seals go to their places in a new order
 
 /* ---------- The room ---------- */
 
@@ -168,7 +170,7 @@ function createChips(material, amount = 90) {
 
 /* ---------- The scene ---------- */
 
-/** Draws into a canvas. Returns null if this device has no graphics processor for it or a very slow one. */
+/** Draws into a canvas. Returns null if this device has no graphics processor for it. */
 export function createScene(canvas, { kind, ...size }) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
   if (!context || isDrawnInSoftware(context)) return null;
@@ -183,7 +185,7 @@ export function createScene(canvas, { kind, ...size }) {
   scene.environmentIntensity = isHall ? 0.5 : 0.95;
   if (isHall) {
     scene.background = new Color(GROUND);
-    scene.fog = new Fog(GROUND, 13, 27);
+    scene.fog = new Fog(GROUND, ...FOG);
   }
   const camera = new PerspectiveCamera(isHall ? HALL_ANGLE : VIEW_ANGLE, 1, 0.1, 80);
   const shine = new PointLight('#ffffff', isHall ? 6 : 14, 0, 2);
@@ -203,13 +205,55 @@ export function createScene(canvas, { kind, ...size }) {
   let lastTime = 0;
   let slowFrames = 0;
   let isRunning = false;
+  let isShown = false; // before that nothing is drawn, or half a scene would hold up the rest
   let density = size.ratio;
   // Firefox cannot say when its shaders are ready, and three.js would write a warning about that.
-  const buildShaders = () => (renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera));
+  const buildForTarget = () => (renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera));
+  /** Shaders for the canvas and for the picture that the floor mirrors. They are built beside everything else. */
+  async function buildShaders() {
+    if (!room?.values.mirrored.value) return buildForTarget();
+    renderer.setRenderTarget(room.target);
+    const mirrored = buildForTarget();
+    renderer.setRenderTarget(null);
+    return Promise.all([mirrored, buildForTarget()]);
+  }
   const look = { x: 0, y: 0, goalX: 0, goalY: 0 };
   const view = { x: 0, y: 0, z: 8, atX: 0, atY: 0, atZ: 0 };
-  const goalView = { ...view };
   let shakeSince = null;
+
+  // Only the place on the way through the hall is smoothed, not each seal by itself. So the seals never leave their paths,
+  // and on those they do not touch (see layout.test.js).
+  const walk = { layout: null, now: 0, goal: 0, drawn: NaN, changedAt: -Infinity };
+  /** Puts the camera and the seals where they belong at this place. Seals that have none there are not drawn. */
+  function takePlaces(time) {
+    const isChanging = time - walk.changedAt < REORDER;
+    if (!walk.layout || (walk.now === walk.drawn && !isChanging)) return isChanging;
+    walk.drawn = walk.now;
+    const { view: seen, places } = walk.layout(walk.now, camera.aspect);
+    Object.assign(view, seen);
+    for (const [id, seal] of seals) {
+      const place = places[id];
+      if (place) {
+        Object.assign(seal.goal, place);
+        if (!isChanging || !seal.object.visible) Object.assign(seal.now, place);
+      }
+      seal.object.visible = !!place;
+    }
+    return true;
+  }
+
+  // What comes after the first picture, such as the lettering of another piece, takes a moment to draw. That is done one
+  // after the other, and for seals that are not in the picture only while nobody walks.
+  const jobs = [];
+  function doNextJob() {
+    const index = jobs.findIndex(({ id }) => walk.now === walk.goal || seals.get(id)?.object.visible);
+    if (index < 0) return;
+    const [{ id, work }] = jobs.splice(index, 1);
+    work();
+    seals.get(id)?.object.traverse(({ material }) => {
+      for (const map of [material?.map, material?.bumpMap]) if (map) renderer.initTexture(map);
+    });
+  }
 
   function resize() {
     const { width, height } = size;
@@ -224,6 +268,7 @@ export function createScene(canvas, { kind, ...size }) {
       camera.position.z = DISTANCE * Math.max(1, 1 / camera.aspect); // the seal always fits into the shorter side
     }
     camera.updateProjectionMatrix();
+    walk.drawn = NaN;
   }
 
   /** What the floor mirrors: the same room from below it. */
@@ -259,9 +304,15 @@ export function createScene(canvas, { kind, ...size }) {
     look.y += (look.goalY - look.y) * pace;
     if (Math.abs(look.goalX - look.x) + Math.abs(look.goalY - look.y) > 0.0005) isMoving = true;
 
+    if (isHall) {
+      walk.now = isStill ? walk.goal : follow(walk.now, walk.goal, passed);
+      if (takePlaces(time) || walk.now !== walk.goal || jobs.length) isMoving = true;
+    }
+
     const conditions = { isStill, lookX: look.x, lookY: look.y, sway: isHall ? HALL_SWAY : SINGLE_SWAY };
     let index = 0;
     for (const seal of seals.values()) {
+      if (!seal.object.visible) continue;
       if (seal.update(time, passed, conditions)) isMoving = true;
       if (index < MOST_LIGHTS) {
         lights.places.value[index].copy(seal.object.position);
@@ -273,19 +324,13 @@ export function createScene(canvas, { kind, ...size }) {
     if (chips.update(passed)) isMoving = true;
 
     if (isHall) {
-      const share = isStill ? 1 : 1 - Math.exp(-passed / 130);
-      for (const key of Object.keys(view)) {
-        const by = (goalView[key] - view[key]) * share;
-        view[key] += by;
-        if (Math.abs(by) > 0.0002) isMoving = true;
-      }
       const hit = shakeSince === null ? 0 : Math.exp(-(time - shakeSince) / 110);
       if (hit < 0.01) shakeSince = null;
       const shake = shakeSince === null || isStill ? 0 : hit * 0.05;
       const moving = isStill ? 0 : 1;
       camera.position.set(
-        view.x + look.x * 0.55 + Math.sin(time / 5200) * 0.1 * moving + Math.sin(time / 17) * shake,
-        view.y - look.y * 0.22 + Math.sin(time / 23) * shake,
+        view.x + look.x * PARALLAX.x + Math.sin(time / 5200) * 0.1 * moving + Math.sin(time / 17) * shake,
+        view.y - look.y * PARALLAX.y + Math.sin(time / 23) * shake,
         view.z,
       );
       camera.lookAt(view.atX, view.atY, view.atZ);
@@ -320,32 +365,53 @@ export function createScene(canvas, { kind, ...size }) {
       else density = Math.max(0.6, density * 0.8);
       resize();
     }
+    if (jobs.length) doNextJob();
     const isMoving = update(time, Math.min(50, gap));
     draw();
     if (!isStill || isMoving) frame = requestAnimationFrame(step);
   }
-  const wake = () => { if (!frame && isRunning) { lastTime = performance.now(); frame = requestAnimationFrame(step); } };
+  const wake = () => { if (!frame && isRunning && isShown) { lastTime = performance.now(); frame = requestAnimationFrame(step); } };
 
   /** Reading one pixel back waits until the picture is finished. */
-  function drawFully(time) {
-    update(time, 0);
+  function drawFully() {
+    update(performance.now(), 0);
     draw();
     context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
-  /** The first picture does not count, because it builds the shaders. */
-  function drawingTime() {
-    const times = Array.from({ length: 5 }, () => {
-      const start = performance.now();
-      drawFully(0);
-      return performance.now() - start;
-    });
-    return Math.min(...times.slice(1));
+  /** Draws every part of every seal once, also what is not in the picture, so that nothing has to be uploaded on the way. */
+  function drawEverything() {
+    const culled = [];
+    for (const { object } of seals.values()) {
+      object.visible = true;
+      object.traverse((part) => { if (part.frustumCulled) culled.push(part); });
+    }
+    culled.forEach((part) => { part.frustumCulled = false; });
+    chips.mesh.visible = true; // or the strike would stop for the time of their first picture
+    draw();
+    chips.mesh.visible = false;
+    culled.forEach((part) => { part.frustumCulled = true; });
+    walk.drawn = NaN;
   }
 
+  /** Milliseconds for one picture with one seal. It has to be drawn once before, because the first time takes longer. */
+  function drawingTime() {
+    const others = [...seals.values()].filter(({ object }) => object.visible).slice(1);
+    others.forEach(({ object }) => { object.visible = false; });
+    const times = Array.from({ length: 4 }, () => {
+      const start = performance.now();
+      drawFully();
+      return performance.now() - start;
+    });
+    others.forEach(({ object }) => { object.visible = true; });
+    return Math.min(...times);
+  }
+
+  // A seal with every material that there is. While the pieces arrive, the shaders for them are built with it.
+  let sample = isHall ? createModel(shared) : null;
+  let samples = null; // the promise of these shaders
+
   const made = {
-    /** Milliseconds for one picture at the start, with one seal. */
-    time: 0,
     /** Draws only while the scene is on the screen. */
     run(value) {
       isRunning = value;
@@ -362,39 +428,63 @@ export function createScene(canvas, { kind, ...size }) {
     setStill(value) { isStill = value; wake(); },
     /** Where the pointer is, from -1 to 1 on both axes. */
     look(x, y) { look.goalX = x; look.goalY = y; wake(); },
-    /** Where the camera of the hall stands and what it looks at. */
-    view(values, isAtOnce) {
-      Object.assign(goalView, values);
-      if (isAtOnce) Object.assign(view, values);
+    /** The order of the pieces in the gallery. Without numbers the hall is that of the start page. */
+    arrange(numbers) {
+      walk.layout = layoutOf(numbers);
+      walk.changedAt = performance.now();
+      walk.drawn = NaN;
+      wake();
+    },
+    /** Goes to another place in the hall. */
+    go(place, isAtOnce) {
+      walk.goal = place;
+      if (isAtOnce) walk.now = place;
       wake();
     },
     add(id, options) {
       const model = createModel(shared, options);
+      model.object.visible = !isHall; // until it has a place
+      walk.drawn = NaN;
       seals.set(id, model);
       scene.add(model.object);
       wake();
     },
     remove(id) {
+      for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].id === id) jobs.splice(i, 1);
       seals.get(id)?.dispose();
       seals.delete(id);
       wake();
     },
-    /** Draws everything in its place, without the way there. Resolves when the canvas shows that picture. */
+    /**
+     * Draws everything in its place, without the way there. Resolves when the canvas shows that picture, with false if
+     * this device is too slow for it.
+     */
     async show() {
-      // The shaders of everything that comes later are built here as well, or the strike would stop for that time.
-      chips.mesh.visible = true;
-      if (room?.values.mirrored.value) {
-        renderer.setRenderTarget(room.target);
-        const mirrored = buildShaders();
-        renderer.setRenderTarget(null);
-        await Promise.all([mirrored, buildShaders()]);
-      } else await buildShaders();
-      for (const { now, goal } of seals.values()) Object.assign(now, goal, { bright: isHall ? 0 : goal.bright });
-      Object.assign(view, goalView);
-      drawFully(performance.now());
-      chips.mesh.visible = false;
-      drawFully(performance.now());
+      await samples;
+      await buildShaders();
+      if (sample) {
+        scene.remove(sample.object);
+        sample.dispose();
+        sample = null;
+      }
+      for (const { now, goal } of seals.values()) Object.assign(now, goal);
+      Object.assign(walk, { now: walk.goal, changedAt: -Infinity });
+      if (!isShown) {
+        update(performance.now(), 0);
+        drawEverything();
+        drawFully();
+        const time = drawingTime();
+        if (time >= TOO_SLOW) return false;
+        // On a slower graphics processor the floor shows only the light, and the picture has fewer pixels.
+        if (time > 14 && room) room.values.mirrored.value = 0;
+        if (time > 9) density = Math.min(1, density);
+        resize();
+      }
+      drawFully();
       await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+      isShown = true;
+      wake();
+      return true;
     },
     /** Brings the press down on a seal that waits for it. */
     strike(id) {
@@ -421,15 +511,24 @@ export function createScene(canvas, { kind, ...size }) {
     },
   };
   // Orders for one seal. The first value is its number.
-  for (const action of ['hold', 'drag', 'letGo', 'turnOver', 'setPicture', 'clearPicture', 'setRelief', 'setBack']) {
+  for (const action of ['hold', 'drag', 'letGo', 'turnOver']) {
     made[action] = (id, ...values) => { seals.get(id)?.[action](...values); wake(); };
   }
-  made.setHash = (id, hash, how) => {
-    seals.get(id)?.setHash(hash, isStill && how === 'strike' ? 'done' : how === 'strike' ? 'wait' : how);
-    if (how === 'strike' && hash && !isStill) made.strike(id);
+  // These take longer, so they wait for their turn once the hall can be seen.
+  const inTurn = (action) => (id, ...values) => {
+    const work = () => action(id, ...values);
+    if (isHall && isShown) jobs.push({ id, work });
+    else work();
     wake();
   };
-  /** Where a seal is to be: { x, y, z, scale, turn, tilt, apart, rise }. */
+  for (const action of ['setPicture', 'clearPicture', 'setRelief', 'setBack']) {
+    made[action] = inTurn((id, ...values) => seals.get(id)?.[action](...values));
+  }
+  made.setHash = inTurn((id, hash, how) => {
+    seals.get(id)?.setHash(hash, isStill && how === 'strike' ? 'done' : how === 'strike' ? 'wait' : how);
+    if (how === 'strike' && hash && !isStill) made.strike(id);
+  });
+  /** What a seal does apart from its place in the hall: { rise }, or alone in its box also { x, turn, … }. */
   made.move = (id, values, isAtOnce) => {
     const seal = seals.get(id);
     if (!seal) return;
@@ -439,17 +538,10 @@ export function createScene(canvas, { kind, ...size }) {
   };
 
   resize();
-  made.add(0, { widest: 8192 });
-  if (isHall) made.view({ x: 0, y: 0, z: 9 }, true);
-  made.time = drawingTime();
-  if (made.time < TOO_SLOW) {
-    if (isHall) made.remove(0);
-    // On a slower graphics processor the floor shows only the light, and the picture has fewer pixels.
-    if (made.time > 14 && room) room.values.mirrored.value = 0;
-    if (made.time > 9) density = Math.min(1, density);
-    resize();
-    return made;
-  }
-  made.dispose();
-  return null;
+  if (sample) {
+    sample.object.add(new Mesh(new PlaneGeometry(), reliefMaterial(sample.own)));
+    scene.add(sample.object);
+  } else made.add(0, { widest: 8192 });
+  samples = buildShaders();
+  return made;
 }

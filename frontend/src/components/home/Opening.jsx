@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ImagePlus } from 'lucide-react';
@@ -6,13 +6,14 @@ import UnderBar from '../layout/UnderBar';
 import Hash from '../ui/Hash';
 import { useMarketNfts } from '../../hooks/useMarket';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useWalk } from '../../hooks/useWalk';
 import Hall from '../../seal/Hall';
-import { homeLayout, OWN } from '../../seal/layout';
+import { OWN } from '../../seal/layout';
+import { clearOf, eased } from '../../utils/glide';
 import { carryPicture, hashOf } from '../../utils/ownPicture';
 import { KNOWN_PIECES, priceOf } from '../../utils/pieces';
 import { IMAGE_TYPES } from '../../utils/uploadRules';
 
-const clamp = (value) => Math.min(1, Math.max(0, value));
 const nameOf = (tokenId) => KNOWN_PIECES.find((piece) => piece.tokenId === tokenId);
 
 // Each part shows another piece. layout.js says which one and where it stands.
@@ -57,7 +58,7 @@ const PictureButton = ({ className, onFile, children }) => (
 const Opening = () => {
   const track = useRef(null);
   const hall = useRef(null);
-  const texts = useRef([]);
+  const texts = useRef(null);
   const [isOpen, setIsOpen] = useState(true);
   const [own, setOwn] = useState(null); // { file, url, hash }
   const [isOver, setIsOver] = useState(false);
@@ -95,7 +96,7 @@ const Opening = () => {
       return;
     }
     setOwn({ file, url: URL.createObjectURL(file), hash: await hashOf(file) });
-    window.scrollTo({ top: track.current.offsetTop + window.innerHeight, behavior: isStill ? 'auto' : 'smooth' });
+    walk.current.to(1);
   };
 
   const mintIt = () => {
@@ -103,34 +104,22 @@ const Opening = () => {
     navigate('/mint');
   };
 
-  // Before the first picture of the page, or the seals would jump.
-  useLayoutEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const { top } = track.current.getBoundingClientRect();
-      const height = window.innerHeight;
-      const last = texts.current.length - 1;
-      const place = Math.min(last, Math.max(0, -top / height));
-      if (-top > (last + 1.2) * height) return;
-      hall.current.go(isStill ? Math.round(place) : place);
-      setIsOpen(place < 0.35);
-      texts.current.forEach((element, index) => {
-        const opacity = clamp(2.1 - Math.abs(place - index) * 3.6);
-        element.style.opacity = opacity;
-        element.toggleAttribute('data-gone', opacity === 0);
-      });
-    };
-    const ask = () => { frame ||= requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', ask, { passive: true });
-    window.addEventListener('resize', ask);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', ask);
-      window.removeEventListener('resize', ask);
-    };
-  }, [isStill]);
+  const walk = useWalk(track, { last: PARTS.length + 1, isStill, onPlace: (place, isAtOnce) => hall.current.go(eased(place), isAtOnce) });
+
+  const showTexts = useCallback((place) => {
+    setIsOpen(place < 0.1);
+    [...texts.current.children].forEach((element, index) => {
+      const opacity = clearOf(place - index);
+      if (element.style.opacity === `${opacity}`) return;
+      element.style.opacity = opacity;
+      element.toggleAttribute('data-gone', opacity === 0);
+    });
+  }, []);
+
+  /** The Tab key can reach a button that cannot be seen yet. Then the page goes there. */
+  const goToFocus = ({ target }) => {
+    if (target.matches(':focus-visible')) walk.current.to([...texts.current.children].indexOf(target.closest('.part')));
+  };
 
   const over = (value) => (event) => {
     if (!event.dataTransfer.types.includes('Files')) return;
@@ -142,6 +131,7 @@ const Opening = () => {
     <section
       ref={track}
       className="relative -mt-18"
+      style={{ height: `${(PARTS.length + 2) * 100}lvh` }}
       onDragOver={over(true)}
       onDragLeave={over(false)}
       onDrop={(event) => {
@@ -151,15 +141,16 @@ const Opening = () => {
       }}
     >
       <UnderBar isWhole />
+      {/* The room and its texts stand still. What moves with the page is the way through the room. */}
       <div className="sticky top-0 h-lvh overflow-clip">
-        <Hall ref={hall} pieces={pieces} layout={homeLayout} isOpen={isOpen} className="absolute inset-0" />
+        <Hall ref={hall} pieces={pieces} onPlace={showTexts} isOpen={isOpen} className="absolute inset-0" />
         <div className={`scrim absolute inset-0 pointer-events-none transition-shadow ${isOver ? 'shadow-[inset_0_0_0_4px_var(--color-lime)]' : ''}`} />
-      </div>
-
-      {/* The texts go along with the page, over the room. */}
-      <div className="relative -mt-[100lvh] pointer-events-none [&_:is(a,button,label)]:pointer-events-auto [&_[data-gone]_:is(a,button,label)]:!pointer-events-none">
-        <div className="page h-svh flex flex-col justify-end pb-[6svh]">
-          <div ref={(element) => { texts.current[0] = element; }} className="w-fit focus-within:!opacity-100">
+        <div
+          ref={texts}
+          onFocus={goToFocus}
+          className="absolute inset-x-0 top-0 h-svh pointer-events-none [&_:is(a,button,label)]:pointer-events-auto [&_[data-gone]_:is(a,button,label)]:!pointer-events-none"
+        >
+          <div className="page part !pb-[6svh]">
             <h1 className="hero-title text-white">True Digital{' '}<br />Provenance.</h1>
             <p className="mt-4 md:mt-5 max-w-md text-lg text-white">
               Mint an image as an NFT, sell it at a fixed price and buy from others on SCAI Mainnet.
@@ -169,11 +160,9 @@ const Opening = () => {
               <Link to="/explore" className="btn bg-deep/70 max-sm:w-full">Go to the gallery</Link>
             </div>
           </div>
-        </div>
 
-        <div className="page part">
-          <div ref={(element) => { texts.current[1] = element; }} className="max-w-[46rem] focus-within:!opacity-100">
-            <h2 className={`display text-white ${own ? 'max-w-[8em] text-balance' : ''}`}>{own ? 'This one is yours' : 'Make one from your picture'}</h2>
+          <div className="page part">
+            <h2 className={`display text-white ${own ? 'max-w-[8em]' : 'max-w-[46rem] landscape:max-w-[min(46rem,48vw)]'}`}>{own ? 'This one is yours' : 'Make one from your picture'}</h2>
             <p className="mt-4 text-lg max-w-[30rem]">
               {own
                 ? 'Its edge is the SHA-256 of your file, which also has 64 characters. After a mint, the edge is the hash of the transaction.'
@@ -185,17 +174,15 @@ const Opening = () => {
               <PictureButton className={`${own ? 'btn' : 'btn-main'} max-sm:w-full`} onFile={tryPicture}>{own ? 'Try another one' : 'Choose an image'}</PictureButton>
             </div>
           </div>
-        </div>
 
-        {PARTS.map((part, index) => (
-          <div key={part.title} className="page part">
-            <div ref={(element) => { texts.current[index + 2] = element; }} className="max-w-[46rem] focus-within:!opacity-100">
-              <h2 className="display text-white">{part.title}</h2>
+          {PARTS.map((part) => (
+            <div key={part.title} className="page part">
+              <h2 className="display text-white max-w-[46rem] landscape:max-w-[min(46rem,48vw)]">{part.title}</h2>
               <p className="mt-4 text-lg max-w-[30rem]">{part.text}</p>
               {part.extra && <div className="mt-4">{part.extra}</div>}
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );

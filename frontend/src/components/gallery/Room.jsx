@@ -1,34 +1,37 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import UnderBar from '../layout/UnderBar';
 import BuyButton from '../ui/BuyButton';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useSeals } from '../../hooks/useSeals';
+import { useArrowKeys, useWalk } from '../../hooks/useWalk';
 import Hall from '../../seal/Hall';
-import { AHEAD, galleryLayout } from '../../seal/layout';
 import { MARKETPLACE_ADDRESS } from '../../utils/contract';
 import { formatPrice } from '../../utils/format';
+import { clearOf } from '../../utils/glide';
 
 const STEP = 0.7; // the way from one piece to the next, in heights of the screen
-const placeOf = (room) => (window.scrollY - room.offsetTop) / (STEP * window.innerHeight);
+const NEAR = 8; // pieces before and after the present one. About six can be seen, see layout.js.
 
 /**
  * The gallery as a room. The place in it is the place of the page, so the wheel, a finger, the scroll bar and the space key
- * work by themselves. The mouse can also drag, and the arrow keys and two buttons go from piece to piece.
+ * work by themselves. The mouse can also drag, and the arrow keys and two buttons go from piece to piece. See useWalk.js.
  */
 const Room = ({ list, count, buyingId, onBuy, children }) => {
   const { nfts, hasNextPage, isFetchingNextPage, fetchNextPage } = list;
   const track = useRef(null);
   const hall = useRef(null);
+  const text = useRef(null);
   const [current, setCurrent] = useState(0);
   const isStill = useReducedMotion();
   const last = nfts.length - 1;
   const index = Math.min(current, last);
   const nft = nfts[index];
 
-  // Only the pieces near the visitor are in the scene.
-  const near = useMemo(() => nfts.slice(Math.max(0, index - 1), index + AHEAD + 1), [nfts, index]);
+  // The pieces near the visitor are in the scene, and a few more than can be seen, so that each one is ready in time.
+  const [start, end] = [Math.max(0, index - NEAR), index + NEAR + 1];
+  const near = useMemo(() => nfts.slice(start, end), [nfts, start, end]);
   const seals = useSeals(near);
   const pieces = useMemo(() => near.map(({ tokenId, name, price }, i) => ({
     id: tokenId,
@@ -39,51 +42,19 @@ const Room = ({ list, count, buyingId, onBuy, children }) => {
     size: 4096,
     ...seals[i],
   })), [near, seals]);
-  const layout = useMemo(() => galleryLayout(nfts.map(({ tokenId }) => tokenId)), [nfts]);
+  const numbers = useMemo(() => nfts.map(({ tokenId }) => tokenId), [nfts]);
 
-  useLayoutEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const place = Math.min(last, Math.max(0, placeOf(track.current)));
-      hall.current.go(isStill ? Math.round(place) : place);
-      setCurrent(Math.round(place));
-    };
-    const ask = () => { frame ||= requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', ask, { passive: true });
-    window.addEventListener('resize', ask);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', ask);
-      window.removeEventListener('resize', ask);
-    };
-  }, [isStill, last, layout]);
+  const walk = useWalk(track, { step: STEP, last, isStill, onPlace: (place, isAtOnce) => hall.current.go(place, isAtOnce) });
+  const showText = useCallback((place) => {
+    const nearest = Math.round(place);
+    setCurrent(nearest);
+    text.current.style.opacity = clearOf(place - nearest);
+  }, []);
+  useArrowKeys((steps) => walk.current.by(steps));
 
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && index > last - AHEAD) fetchNextPage();
+    if (hasNextPage && !isFetchingNextPage && index > last - NEAR) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, index, last]);
-
-  // A second press while the page is still on its way counts from where it is going.
-  const goal = useRef({ target: 0, until: 0 });
-  const goBy = (steps) => {
-    const now = performance.now();
-    // Not `index`, which is one picture late during a drag.
-    const from = now < goal.current.until ? goal.current.target : Math.round(placeOf(track.current));
-    const target = Math.min(last, Math.max(0, from + steps));
-    goal.current = { target, until: now + 600 };
-    window.scrollTo({ top: track.current.offsetTop + target * STEP * window.innerHeight, behavior: isStill ? 'instant' : 'smooth' });
-  };
-
-  useEffect(() => {
-    const press = (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select, [role=dialog]')) return;
-      if (event.key === 'ArrowRight') goBy(1);
-      if (event.key === 'ArrowLeft') goBy(-1);
-    };
-    window.addEventListener('keydown', press);
-    return () => window.removeEventListener('keydown', press);
-  });
 
   // Dragging the room with the mouse, also by a seal. Fingers scroll the page by themselves.
   const dragged = useRef(null);
@@ -100,9 +71,7 @@ const Room = ({ list, count, buyingId, onBuy, children }) => {
       Object.assign(held, { hasMoved: true, last: event.clientX });
     },
     onPointerUp() {
-      if (!dragged.current?.hasMoved) return;
-      goal.current.until = 0;
-      goBy(0); // to the nearest piece
+      if (dragged.current?.hasMoved) walk.current.toNearest();
     },
     onClickCapture(event) {
       // The end of a drag is not a click on the seal below it.
@@ -116,7 +85,7 @@ const Room = ({ list, count, buyingId, onBuy, children }) => {
     <section ref={track} aria-label="Gallery" className="relative -mt-18" style={{ height: `${100 + last * STEP * 100}lvh` }}>
       <UnderBar isWhole />
       <div {...drag} className="sticky top-0 h-lvh overflow-clip cursor-grab active:cursor-grabbing">
-        <Hall ref={hall} pieces={pieces} layout={layout} hasTour={false} canSpin={false} className="absolute inset-0" />
+        <Hall ref={hall} pieces={pieces} numbers={numbers} onPlace={showText} hasTour={false} canSpin={false} className="absolute inset-0" />
         <div className="scrim absolute inset-0 pointer-events-none" />
         {/* The seals that the visitor has passed go by behind the title. */}
         <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(38%_32%_at_12%_8%,rgb(6_11_13/0.86)_35%,transparent)]" />
@@ -126,15 +95,17 @@ const Room = ({ list, count, buyingId, onBuy, children }) => {
             {children}
           </div>
           <div className="max-w-[34rem]">
-            <p className="text-lg tabular-nums">{index + 1} of {Math.max(count ?? 0, nfts.length)}</p>
-            <h2 className="mt-1 text-2xl md:text-3xl font-extrabold text-white break-words">
-              <Link to={`/token/${nft.tokenId}`} className="inline-block min-h-11 min-w-11 hover:text-lime transition-colors"><span className="line-clamp-2">{nft.name}</span></Link>
-            </h2>
-            <p className="mt-2 text-xl font-bold text-white break-words">{formatPrice(nft.price)} SCAI</p>
+            <div ref={text}>
+              <p className="text-lg tabular-nums">{index + 1} of {Math.max(count ?? 0, nfts.length)}</p>
+              <h2 className="mt-1 text-2xl md:text-3xl font-extrabold text-white break-words">
+                <Link to={`/token/${nft.tokenId}`} className="inline-block min-h-11 min-w-11 hover:text-lime transition-colors"><span className="line-clamp-2">{nft.name}</span></Link>
+              </h2>
+              <p className="mt-2 text-xl font-bold text-white break-words">{formatPrice(nft.price)} SCAI</p>
+            </div>
             <div className="mt-5 flex flex-wrap gap-3">
               <BuyButton nft={nft} isBuying={buyingId === nft.tokenId} onBuy={onBuy} className="min-w-40" />
-              <button type="button" aria-label="Previous piece" disabled={index === 0} onClick={() => goBy(-1)} className={arrow}><ArrowLeft size={20} /></button>
-              <button type="button" aria-label="Next piece" disabled={index === last} onClick={() => goBy(1)} className={arrow}><ArrowRight size={20} /></button>
+              <button type="button" aria-label="Previous piece" disabled={index === 0} onClick={() => walk.current.by(-1)} className={arrow}><ArrowLeft size={20} /></button>
+              <button type="button" aria-label="Next piece" disabled={index === last} onClick={() => walk.current.by(1)} className={arrow}><ArrowRight size={20} /></button>
             </div>
           </div>
         </div>

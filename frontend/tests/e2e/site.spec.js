@@ -122,10 +122,75 @@ test('on a narrow screen, the texts of the start page stand below the large seal
   for (const [part, name] of titles.entries()) {
     await page.evaluate((y) => window.scrollTo(0, y), part * 844);
     await expect.poll(async () => {
-      const circles = await page.locator('main section').first().locator('svg > g').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ y, height }) => ({ y, height })));
-      const seal = circles.reduce((a, b) => (b.height > a.height ? b : a));
+      const circles = await page.locator('main section').first().locator('.rounded-full.absolute').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ x, y, height }) => ({ x, y, height })));
+      // The seal of the visitor waits outside the picture, and it is large.
+      const seal = circles.filter(({ x }) => x < 390).reduce((a, b) => (b.height > a.height ? b : a));
       return (await page.getByRole('heading', { name }).boundingBox()).y - seal.y - seal.height;
     }, { message: name }).toBeGreaterThan(-20);
+  }
+});
+
+test('the start page never stays between two of its texts', async ({ page }) => {
+  await page.goto('/');
+  const part = (index) => page.locator('.part').nth(index);
+  const at = () => page.evaluate(() => window.scrollY / window.innerHeight);
+  const scrollTo = (place) => page.evaluate((y) => window.scrollTo(0, y * window.innerHeight), place);
+  await expect(part(0)).toHaveCSS('opacity', '1');
+
+  await scrollTo(0.15); // as much as one step of the wheel
+  await expect(part(1)).toHaveCSS('opacity', '1');
+  await expect.poll(at).toBeCloseTo(1, 2);
+  await scrollTo(2.4);
+  await expect(part(3)).toHaveCSS('opacity', '1');
+  await expect.poll(at).toBeCloseTo(3, 2);
+  await scrollTo(2.8); // back
+  await expect(part(2)).toHaveCSS('opacity', '1');
+  await expect.poll(at).toBeCloseTo(2, 2);
+
+  // The Tab key can reach the button of a part that is not there. Then the page goes to it.
+  await scrollTo(0);
+  await expect(part(0)).toHaveCSS('opacity', '1');
+  await part(0).getByRole('link', { name: 'Go to the gallery' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(part(1)).toHaveCSS('opacity', '1');
+
+  // Without movement, the nearest text is there at once and the page does not go on by itself.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await scrollTo(3.4);
+  await expect(part(3)).toHaveCSS('opacity', '1');
+  await page.waitForTimeout(1200);
+  expect(await at()).toBeCloseTo(3.4, 2);
+});
+
+test('no text of the start page lies over a seal', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // everything is in its place at once
+  for (const [width, height] of [[1920, 935], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    for (const index of [0, 1, 2, 3, 4, 5]) {
+      await page.evaluate((y) => window.scrollTo(0, y * window.innerHeight), index);
+      await expect(page.locator('.part').nth(index)).toHaveCSS('opacity', '1');
+      const hits = await page.evaluate((part) => {
+        const found = [];
+        for (const element of document.querySelectorAll('.part')[part].querySelectorAll('h1, h2, p, a, button, label')) {
+          const size = parseFloat(getComputedStyle(element).fontSize);
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          for (const { left, right, top, bottom } of range.getClientRects()) {
+            const [high, low] = [(top + bottom) / 2 - size * 0.38, (top + bottom) / 2 + size * 0.5]; // the letters are lower than their line
+            for (const seal of document.querySelectorAll('main section .rounded-full.absolute')) {
+              if (seal.hidden || Number(seal.style.getPropertyValue('--clear')) < 0.05) continue;
+              const circle = seal.getBoundingClientRect();
+              const [x, y] = [circle.x + circle.width / 2, circle.y + circle.height / 2];
+              const far = Math.hypot(Math.max(left - x, 0, x - right), Math.max(high - y, 0, y - low));
+              if (far < circle.width / 2) found.push(`${element.textContent} | ${seal.getAttribute('aria-label')}`);
+            }
+          }
+        }
+        return found;
+      }, index);
+      expect(hits, `part ${index} at ${width} x ${height}`).toEqual([]);
+    }
   }
 });
 

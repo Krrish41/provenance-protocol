@@ -5,7 +5,7 @@ import {
   SphereGeometry, SRGBColorSpace, Vector2,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fingerprint, RING_INSIDE, RING_OUTSIDE, TEETH } from './shape';
+import { fingerprint, RING_INSIDE, RING_OUTSIDE, SEGMENTS, TEETH } from './shape';
 
 export const HALF_THICKNESS = 0.15;
 const TOOTH_DEPTH = 0.2;
@@ -93,6 +93,25 @@ export function metalWithLetters(canvas, renderer, more = {}) {
   return new MeshPhysicalMaterial({ color: '#aebbbd', metalness: 1, roughness: 0.36, map: texture, bumpMap: depth, bumpScale: 1.1, ...more });
 }
 
+/**
+ * The back of a seal: a dark plate with an inlay that shines by itself. Light letters on dark metal can be read from every
+ * side, while engraved ones vanish wherever the metal mirrors the dark part of the room.
+ */
+export function backWithInlay(canvas, renderer, { light }) {
+  const material = metalWithLetters(canvas, renderer, { color: '#2a3538', roughness: 0.5, bumpScale: 0.6, envMapIntensity: 0.7 });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.light = light;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 light;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += (1.0 - texture2D(map, vMapUv).r) * mix(light, vec3(1.0), 0.6) * 0.95;
+        // The plate takes a little of the light of its rim, or it would be a black hole.
+        totalEmissiveRadiance += light * 0.035 * smoothstep(0.0, 0.5, distance(vMapUv, vec2(0.5)));`);
+  };
+  material.customProgramCacheKey = () => 'inlay';
+  return material;
+}
+
 export const hashLetters = (hash, widest) => drawn(widest, widest / 32, (context, width, height) => {
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, width, height);
@@ -116,7 +135,7 @@ export const backLetters = ({ title, lines }, width = 1024) => drawn(width, widt
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, size, size);
   if (!title) return;
-  context.fillStyle = '#07191a';
+  context.fillStyle = '#000000';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fontStretch = 'expanded';
@@ -220,20 +239,34 @@ export function glassGeometry() {
 /** The fingerprint of an address in enamel, one shape for each ring. Every segment that is on stands out of the ground. */
 export function reliefGeometries(address) {
   const [dark, bright, empty] = [new Color('#2f8f88'), new Color('#66fcf1'), new Color('#16262a')];
-  const parts = fingerprint(address).map(({ inside, outside, from, to, isOn, brightness }) => {
+  const painted = (geometry, { r, g, b }) => {
+    const { count } = geometry.attributes.position;
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3);
+    return geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  };
+  const segmentOf = ({ inside, outside, from, to, brightness }, isOn) => {
     const shape = new Shape();
     // Three.js counts angles from the right and against the clock.
     shape.absarc(0, 0, outside, Math.PI / 2 - from, Math.PI / 2 - to, true);
     shape.absarc(0, 0, inside, Math.PI / 2 - to, Math.PI / 2 - from, false);
-    const geometry = new ExtrudeGeometry(shape, { depth: isOn ? 0.03 : 0.004, curveSegments: 14, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 2 });
-    const color = isOn ? dark.clone().lerp(bright, brightness) : empty;
-    geometry.setAttribute('color', new Float32BufferAttribute(Array.from({ length: geometry.attributes.position.count }, () => color.toArray()).flat(), 3));
-    return geometry;
+    // The steps of an arc are as long in every ring. Three.js doubles the number for arcs.
+    const curveSegments = Math.ceil(2 + 6 * outside);
+    const geometry = new ExtrudeGeometry(shape, { depth: isOn ? 0.03 : 0.004, curveSegments, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: isOn ? 2 : 1 });
+    return painted(geometry, isOn ? dark.clone().lerp(bright, brightness) : empty);
+  };
+  const parts = fingerprint(address);
+  const rings = Array.from({ length: parts.length / SEGMENTS }, (_, ring) => {
+    // All segments of a ring that are on have the same shape, and so have those that are off. Only their place is another one.
+    const segments = parts.slice(ring * SEGMENTS, (ring + 1) * SEGMENTS);
+    const shapes = new Map();
+    return mergeGeometries(segments.map(({ isOn }, i) => {
+      if (!shapes.has(isOn)) shapes.set(isOn, segmentOf(segments[0], isOn));
+      return shapes.get(isOn).clone().rotateZ((-2 * Math.PI * i) / SEGMENTS);
+    }));
   });
   const middle = new CylinderGeometry(34 / 600, 34 / 600, 0.04, 48).rotateX(Math.PI / 2).translate(0, 0, 0.02).toNonIndexed();
-  middle.setAttribute('color', new Float32BufferAttribute(Array.from({ length: middle.attributes.position.count }, () => bright.toArray()).flat(), 3));
-  const rings = Array.from({ length: parts.length / 8 }, (_, ring) => mergeGeometries(parts.slice(ring * 8, ring * 8 + 8)));
-  return [...rings, middle];
+  return [...rings, painted(middle, bright)];
 }
 
 /** How far a ring has turned: like a combination lock, one after the other from the inside, with a rest in between. */

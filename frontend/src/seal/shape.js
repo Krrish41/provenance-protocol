@@ -12,6 +12,10 @@ export const VIEW = 3.51;
 export const FLOOR = -2.15;
 export const HALL_ANGLE = 32;
 export const GROUND = '#060b0d';
+/** Where its fog begins and where nothing can be seen any more. */
+export const FOG = [13, 27];
+/** How much of a seal the fog leaves, from 0 to 1. */
+export const clearAt = (far) => Math.min(1, Math.max(0, (FOG[1] - far) / (FOG[1] - FOG[0])));
 /** A seal is struck, in milliseconds: the press hits, the first tooth comes out, all of them, everything is calm again. */
 export const STRIKE = { hit: 260, teeth: 330, teethTime: 1250, end: 1900 };
 
@@ -24,7 +28,8 @@ export function toothLengths(hash) {
 /** The angle of the middle of a tooth, clockwise from the top. */
 export const toothAngle = (index) => ((index + 0.5) / TEETH) * 2 * Math.PI;
 
-const SEGMENTS = 8;
+/** In each ring of a fingerprint, one for each bit. */
+export const SEGMENTS = 8;
 // Sizes in the picture of token 1, which is 1200 pixels wide.
 const [FIRST_RING, RING_STEP, RING_GAP, HALF] = [84, 23.6, 5.5, 600];
 
