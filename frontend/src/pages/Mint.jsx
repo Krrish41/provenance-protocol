@@ -144,7 +144,7 @@ const Mint = () => {
     e.preventDefault();
     const name = form.name.trim();
     const description = form.description.trim();
-    if (!name || !description || !form.price.trim() || !image) return toast.error('Please fill all fields!');
+    if (!name || !description || !form.price.trim() || !image) return toast.error('Add a name, a description, a price and an image.');
     const price = parsePrice(form.price);
     if (!price) return toast.error('Please enter a valid price greater than 0.');
 

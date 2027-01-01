@@ -51,7 +51,7 @@ const Explore = () => {
           empty={(
             <div className="py-16 max-w-xl">
               <p className="text-2xl font-bold text-white">No items in marketplace</p>
-              <p className="mt-3 text-lg">Everything here has been sold or taken back. The next piece could be yours.</p>
+              <p className="mt-3 text-lg">Everything here has been sold or taken back. An image that you mint appears here.</p>
               <Link to="/mint" className="btn-main mt-7">Mint an image</Link>
             </div>
           )}
