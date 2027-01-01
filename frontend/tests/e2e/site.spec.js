@@ -320,6 +320,32 @@ test('the gallery is a room to walk through with keys, buttons and the mouse, an
   await expect(page.getByRole('heading', { level: 3 })).toHaveText(['First', 'Middle']);
 });
 
+test('whoever comes from further down the start page begins at the first piece of the gallery', async ({ page, market, ipfs }) => {
+  for (const name of ['Last', 'Middle', 'First']) await market.mint(market.seller, ipfs.addNft(name));
+  await page.goto('/contact');
+  await page.evaluate(() => sessionStorage.setItem('gallery-view', 'room'));
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await menu.getByRole('link', { name: 'Gallery' }).click();
+  await expect(page.getByText('1 of 3')).toBeVisible(); // from now on the page knows the pieces
+  await page.locator('header').getByRole('link', { name: 'Provenance' }).click();
+  await expect(page.locator('.part').first()).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollTo(0, 4 * window.innerHeight));
+  await expect(page.locator('.part').nth(4)).toHaveCSS('opacity', '1');
+  await page.evaluate(() => {
+    window.places = new Set();
+    const look = () => {
+      const [place] = document.querySelector('main').textContent.match(/\d of 3/) ?? [];
+      if (place) window.places.add(place);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await menu.getByRole('link', { name: 'Gallery' }).click();
+  await expect(page.getByText('1 of 3')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => [...window.places])).toEqual(['1 of 3']);
+});
+
 test('a network failure is shown as a failure, not as an empty market', async ({ page, market, ipfs }) => {
   await market.mint(market.seller, ipfs.addNft('Back again'));
   await page.route(`${RPC}/**`, (route) => route.abort());
