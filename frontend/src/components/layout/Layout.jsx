@@ -13,10 +13,10 @@ const TOAST = {
     fontSize: '16px',
     boxShadow: '0 18px 50px rgb(0 0 0 / 0.45)',
   },
-  success: { duration: 5000, iconTheme: { primary: '#8fe3b4', secondary: '#0a2324' } },
+  success: { duration: 5000, iconTheme: { primary: '#8fe3b4', secondary: '#060b0d' } },
   error: {
     duration: 7000,
-    iconTheme: { primary: '#ffa398', secondary: '#0a2324' },
+    iconTheme: { primary: '#ffa398', secondary: '#060b0d' },
     style: { borderColor: '#ffa398' },
   },
 };

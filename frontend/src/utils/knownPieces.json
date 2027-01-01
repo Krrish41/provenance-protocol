@@ -1,0 +1,186 @@
+{
+  "market": "0x67c7Dcb2A1eD86a11aDCE6058a0B38C43bc091d2",
+  "asOf": 1798788889398,
+  "pieces": [
+    {
+      "tokenId": 1,
+      "name": "Contract Fingerprint",
+      "image": "ipfs://bafkreidn3qrzmw5ajohlcgrsnob44yht6b7wpppfn7zqvve2mmsx5c45vm",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798733055000,
+          "hash": "0xefb9c9ebf0e3f6dea166453b7078f9134cf88f9520bb8e8ca34486c985bc3a4a"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "0.01",
+          "time": 1798733055000,
+          "hash": "0xefb9c9ebf0e3f6dea166453b7078f9134cf88f9520bb8e8ca34486c985bc3a4a"
+        }
+      ]
+    },
+    {
+      "tokenId": 2,
+      "name": "Genesis Fragment // SV-01",
+      "image": "ipfs://QmfZR6ENftQ9WDvpfLgpt943bhg6e37pMBWUkwD1mStCVT",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798780071000,
+          "hash": "0x6057fc23442f0d5da4253f178266d3a67b863e1822b21e7cf4985dee016e96d4"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "10000",
+          "time": 1798780071000,
+          "hash": "0x6057fc23442f0d5da4253f178266d3a67b863e1822b21e7cf4985dee016e96d4"
+        }
+      ]
+    },
+    {
+      "tokenId": 3,
+      "name": "Nexus Relay // SV-02",
+      "image": "ipfs://QmTJaRFyAujiy8DTyXFBza8VeEC7ZgqQPMyFDfpskRr89P",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798780077000,
+          "hash": "0xa7b3538d22fdf9ffc326dccfbde134bbee0452fb9aa12723615beb77d9cf6fb5"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "10",
+          "time": 1798780077000,
+          "hash": "0xa7b3538d22fdf9ffc326dccfbde134bbee0452fb9aa12723615beb77d9cf6fb5"
+        }
+      ]
+    },
+    {
+      "tokenId": 4,
+      "name": "Void Conduit",
+      "image": "ipfs://QmbisStfjSvK5ihLoycPt619X6dN7MX5PBn2hwrTeiaXNc",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798780085000,
+          "hash": "0x55358db0e741c236e4709e297be8ba0fff2349faf329f494353a73f2606a4863"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "50",
+          "time": 1798780085000,
+          "hash": "0x55358db0e741c236e4709e297be8ba0fff2349faf329f494353a73f2606a4863"
+        }
+      ]
+    },
+    {
+      "tokenId": 5,
+      "name": "Chronos Archive",
+      "image": "ipfs://QmcjTyNrD7e1Rf6K5ysRdivkvKCFYdwdFa6gefg3uYZCjE",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798780092000,
+          "hash": "0x5067cf4b45965f630a756125ac98b24dabc9a007a7307e420d4d821d31323cd7"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "500",
+          "time": 1798780092000,
+          "hash": "0x5067cf4b45965f630a756125ac98b24dabc9a007a7307e420d4d821d31323cd7"
+        }
+      ]
+    },
+    {
+      "tokenId": 6,
+      "name": "Genesis Oracle",
+      "image": "ipfs://QmPv2rg3DgfcJ9Ta5xaxEaAXTiXyhBwGWjvAadP17JhLf8",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798780100000,
+          "hash": "0xe0a9ad24adb407f4c4983448af21e8c2f5fefd9daffc54f0e20d4723fe4f7790"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "1000",
+          "time": 1798780100000,
+          "hash": "0xe0a9ad24adb407f4c4983448af21e8c2f5fefd9daffc54f0e20d4723fe4f7790"
+        }
+      ]
+    },
+    {
+      "tokenId": 7,
+      "name": "Escrow Conduit",
+      "image": "ipfs://QmQwyrRXgWGuLiqAKb6Rp9ZahpsueJV3S9cweXXJT2pyEv",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798780109000,
+          "hash": "0x6b5520fd30c855b96e6a595c51b200e26a7f209e15256c60f4c9c8147c418d0c"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "0.01",
+          "time": 1798780109000,
+          "hash": "0x6b5520fd30c855b96e6a595c51b200e26a7f209e15256c60f4c9c8147c418d0c"
+        }
+      ]
+    },
+    {
+      "tokenId": 8,
+      "name": "Genesis Anchor",
+      "image": "ipfs://QmYmyuVMe1QKrVZ4YTLgrr9RrXUNidq12igKh1t8ibspjC",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798780115000,
+          "hash": "0xdd8cac7eb116019d17cc0cae55f1dcf94d7024f45eb0decdf1da8c546bcc3036"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "0.01",
+          "time": 1798780115000,
+          "hash": "0xdd8cac7eb116019d17cc0cae55f1dcf94d7024f45eb0decdf1da8c546bcc3036"
+        }
+      ]
+    },
+    {
+      "tokenId": 9,
+      "name": "Paradox Engine",
+      "image": "ipfs://QmTpPgt4eZAhbodm3viCKd1P4GVt5gcgLrKcpEQYbrBC2c",
+      "history": [
+        {
+          "kind": "minted",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "time": 1798780133000,
+          "hash": "0x81f635ddc8c00ce2a45717174b9ea3daf239cc08780af9a95dccd0814e06c799"
+        },
+        {
+          "kind": "listed",
+          "who": "0x573c0e04B63bB545fFb759d24539f71dd85999cB",
+          "price": "100",
+          "time": 1798780133000,
+          "hash": "0x81f635ddc8c00ce2a45717174b9ea3daf239cc08780af9a95dccd0814e06c799"
+        }
+      ]
+    }
+  ]
+}

@@ -1,311 +1,215 @@
-// The seal in three.js. This runs in a worker (worker.js), so there is no page here: no document, no window.
+// The scene with the seals in three.js. This runs in a worker (worker.js), so there is no page here: no document, no window.
+// There are two kinds: "single" shows one seal in its box, "hall" a dark room with many of them over a floor that mirrors them.
 import {
-  BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Group,
-  InstancedMesh, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping,
-  Object3D, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Scene, Shape, SphereGeometry, SRGBColorSpace,
-  Texture, Vector2, WebGLRenderer, BackSide, DoubleSide,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, Fog, HalfFloatType, InstancedMesh, LinearMipmapLinearFilter,
+  Matrix4, Mesh, NeutralToneMapping, Object3D, PerspectiveCamera, PlaneGeometry, Points, PointLight, Scene, ShaderMaterial,
+  TetrahedronGeometry, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fingerprint, RING_INSIDE, RING_OUTSIDE, TEETH, toothAngle, toothLengths } from './shape';
+import { isDrawnInSoftware } from './isDrawnInSoftware';
+import { createModel, createShared } from './model';
+import { studio } from './parts';
+import { FLOOR, GROUND, HALL_ANGLE, STRIKE } from './shape';
 
 const [VIEW_ANGLE, DISTANCE] = [26, 7.6]; // at this distance the camera sees what VIEW in shape.js says
-const HALF_THICKNESS = 0.15;
-const TOOTH_DEPTH = 0.2;
-const SLOPE = 0.34;
-const CUT_TIME = 1500; // for all teeth together
 const TOO_SLOW = 80; // ms for one picture
-const MONO = "'Red Hat Mono', monospace";
-const WIDE = "Archivo, sans-serif";
+const MOST_LIGHTS = 12;
 
-/* ---------- Light: a dark room with a few soft lamps, as in a photo studio ---------- */
+/* ---------- The room ---------- */
 
-function studio(renderer) {
-  const room = new Scene();
-  const add = (geometry, color, strength, [x, y, z], [width, height]) => {
-    const lamp = new Mesh(geometry, new MeshBasicMaterial({ color: new Color(color).multiplyScalar(strength), side: DoubleSide }));
-    lamp.position.set(x, y, z);
-    lamp.scale.set(width, height, 1);
-    lamp.lookAt(0, 0, 0);
-    room.add(lamp);
-  };
-  room.add(new Mesh(new SphereGeometry(20, 32, 16), new MeshBasicMaterial({ color: '#2a4748', side: BackSide })));
-  const plane = new PlaneGeometry(1, 1);
-  add(plane, '#ffffff', 8, [-6, 7, 7], [7, 3]);
-  add(plane, '#ffffff', 6, [9, 2, 4], [1.6, 9]);
-  add(plane, '#f2fffd', 3, [-10, -2, 4], [1.4, 8]);
-  add(plane, '#c8f5ef', 3.5, [3, -9, 6], [9, 2]);
-  add(plane, '#ffffff', 1.1, [-4, -3, 12], [5, 1.2]);
-  add(plane, '#ffffff', 1.4, [4, 3.5, 11], [4, 1]);
-  add(plane, '#e6fbf8', 1.5, [1, -8, 9], [10, 3]);
-  add(plane, '#ffffff', 1.5, [9, -2, 10], [2, 7]);
-  add(plane, '#dff5f2', 4, [0, 4, -11], [9, 4]);
-  const generator = new PMREMGenerator(renderer);
-  const { texture } = generator.fromScene(room, 0.02);
-  generator.dispose();
-  return texture;
-}
-
-/* ---------- Lettering, struck into the metal ---------- */
-
-function drawn(width, height, draw) {
-  const canvas = new OffscreenCanvas(width, height);
-  draw(canvas.getContext('2d'), width, height);
-  return canvas;
-}
-
-/** Brushed metal. The letters are dark enamel in it, and a smaller copy of them gives soft edges to their depth. */
-function metalWithLetters(canvas, renderer, brushed = {}) {
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const depth = new CanvasTexture(drawn(Math.ceil(canvas.width / 3), Math.ceil(canvas.height / 3), (context, width, height) => context.drawImage(canvas, 0, 0, width, height)));
-  depth.anisotropy = texture.anisotropy;
-  return new MeshPhysicalMaterial({ color: '#c9d4d2', metalness: 1, roughness: 0.36, map: texture, bumpMap: depth, bumpScale: 1.1, ...brushed });
-}
-
-const BRUSHED = { anisotropy: 0.75, anisotropyRotation: 0 };
-
-const hashLetters = (hash, widest) => drawn(widest, widest / 32, (context, width, height) => {
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, width, height);
-  if (!hash) return;
-  context.fillStyle = '#07191a';
-  context.font = `700 ${height * 0.62}px ${MONO}`;
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  [...hash.slice(2)].forEach((digit, i) => context.fillText(digit, ((i + 0.5) / TEETH) * width, height * 0.53));
+/** The places and colours of everything that shines, for the floor and the dust. */
+const createLights = () => ({
+  places: { value: Array.from({ length: MOST_LIGHTS }, () => new Vector3(0, -99, 0)) },
+  colors: { value: Array.from({ length: MOST_LIGHTS }, () => new Color(0, 0, 0)) },
 });
 
-function fitted(context, text, weight, size, width) {
-  context.font = `${weight} ${size}px ${WIDE}`;
-  const share = Math.min(1, width / context.measureText(text).width);
-  context.font = `${weight} ${size * share}px ${WIDE}`;
+/** A wet, dark floor. It shows what stands above it, upside down and blurred, and the light of every seal. */
+function createFloor(lights) {
+  const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, samples: 0 });
+  const values = { mirror: { value: target.texture }, place: { value: new Matrix4() }, mirrored: { value: 1 }, ...lights };
+  const floor = new Mesh(new PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new ShaderMaterial({
+    uniforms: values,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    vertexShader: `
+      uniform mat4 place; varying vec4 vMirror; varying vec3 vWorld;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorld = world.xyz;
+        vMirror = place * world;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: `
+      uniform sampler2D mirror; uniform float mirrored; uniform vec3 places[${MOST_LIGHTS}]; uniform vec3 colors[${MOST_LIGHTS}];
+      varying vec4 vMirror; varying vec3 vWorld;
+      float random(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(random(i), random(i + vec2(1, 0)), f.x), mix(random(i + vec2(0, 1)), random(i + vec2(1, 1)), f.x), f.y);
+      }
+      void main() {
+        vec3 toEye = normalize(cameraPosition - vWorld);
+        float wet = noise(vWorld.xz * 0.9) * 0.6 + noise(vWorld.xz * 3.7) * 0.4;
+        vec3 sum = vec3(0.0);
+        if (mirrored > 0.5) {
+          vec2 at = vMirror.xy / vMirror.w + vec2((wet - 0.5) * 0.012, 0.0);
+          float spread = 0.0055 + 0.007 * wet;
+          for (int i = -3; i <= 3; i++) {
+            float f = float(i);
+            sum += textureLod(mirror, at + vec2(0.0, f * spread), 1.4 + wet * 1.3).rgb * exp(-f * f * 0.16);
+          }
+          sum *= 0.32 * (0.28 + 0.5 * wet) * (0.55 + pow(1.0 - toEye.y, 3.0));
+        }
+        for (int i = 0; i < ${MOST_LIGHTS}; i++) {
+          vec3 way = places[i] - vWorld;
+          float far = dot(way, way);
+          sum += colors[i] * (0.5 * way.y / (far * sqrt(far) + 0.5)) * (0.5 + 0.5 * wet);
+        }
+        float end = smoothstep(26.0, 7.0, distance(cameraPosition, vWorld));
+        gl_FragColor = vec4(sum * end, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  floor.position.y = FLOOR;
+  floor.renderOrder = 1;
+  return { floor, target, values };
 }
 
-const backLetters = ({ title, lines }) => drawn(1024, 1024, (context, size) => {
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, size, size);
-  context.fillStyle = '#07191a';
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fontStretch = 'expanded';
-  fitted(context, title, 800, 130, size * 0.76);
-  context.fillText(title, size / 2, size * 0.42);
-  context.fontStretch = 'normal';
-  // An address is too long for one line that can be read.
-  lines.flatMap((line) => (/^0x/.test(line) ? [line.slice(0, 22), line.slice(22)] : [line])).forEach((line, i) => {
-    context.font = `600 46px ${/^[0-9a-fx]{20,}$/i.test(line) ? MONO : WIDE}`;
-    context.fillText(line, size / 2, size * (0.54 + i * 0.062), size * 0.8);
-  });
-});
-
-/* ---------- Shapes ---------- */
-
-const rounded = (r, z, radius, from, to) => Array.from({ length: 7 }, (_, i) => {
-  const angle = from + ((to - from) * i) / 6;
-  return new Vector2(r + Math.cos(angle) * radius, z + Math.sin(angle) * radius);
-});
-
-/** A ring with rounded edges around the z axis. */
-function ringGeometry() {
-  const [inside, outside, half, soft] = [RING_INSIDE - 0.02, RING_OUTSIDE, HALF_THICKNESS, 0.035];
-  const outline = [
-    ...rounded(inside + soft, half - soft, soft, Math.PI, Math.PI / 2),
-    ...rounded(outside - soft, half - soft, soft, Math.PI / 2, 0),
-    ...rounded(outside - soft, -half + soft, soft, 0, -Math.PI / 2),
-    ...rounded(inside + soft, -half + soft, soft, -Math.PI / 2, -Math.PI),
-  ];
-  return new LatheGeometry([...outline, outline[0]], 192).rotateX(Math.PI / 2);
-}
-
-/** A flat band. Its texture runs once around it, clockwise from the top, and the letters stand with their feet inside. */
-function bandGeometry(inside, outside, steps = 512) {
-  const [positions, uvs, normals, index] = [[], [], [], []];
-  for (let i = 0; i <= steps; i++) {
-    const angle = (i / steps) * 2 * Math.PI;
-    for (const [radius, v] of [[inside, 0], [outside, 1]]) {
-      positions.push(Math.sin(angle) * radius, Math.cos(angle) * radius, 0);
-      uvs.push(i / steps, v);
-      normals.push(Math.sin(angle) * SLOPE, Math.cos(angle) * SLOPE, 1); // it falls off a little to the outside
-    }
-    if (i < steps) index.push(2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3);
-  }
+/** Dust in the air. It is only seen where a seal shines on it. */
+function createDust(lights, amount = 420) {
+  const random = (from, to) => from + Math.random() * (to - from);
+  const positions = new Float32Array(amount * 3);
+  for (let i = 0; i < amount; i++) positions.set([random(-11, 11), random(FLOOR + 0.1, 4.6), random(-9, 5.5)], i * 3);
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
-  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
-  geometry.setIndex(index);
-  return geometry;
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  const values = { time: { value: 0 }, middle: { value: 0 }, size: { value: 1 }, ...lights };
+  const dust = new Points(geometry, new ShaderMaterial({
+    uniforms: values,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    vertexShader: `
+      uniform float time; uniform float size; uniform float middle; uniform vec3 places[${MOST_LIGHTS}]; uniform vec3 colors[${MOST_LIGHTS}];
+      varying vec3 vColor;
+      void main() {
+        float own = fract(sin(dot(position.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        vec3 p = position + vec3(sin(time * (0.05 + own * 0.06) + own * 40.0) * 0.9, sin(time * (0.07 + own * 0.05) + own * 90.0) * 0.5, cos(time * 0.06 + own * 70.0) * 0.8);
+        p.z = mod(p.z - middle + 9.0, 15.0) - 9.0 + middle; // the dust goes along with the camera
+        vec3 sum = vec3(0.02, 0.03, 0.032);
+        for (int i = 0; i < ${MOST_LIGHTS}; i++) { vec3 way = places[i] - p; sum += colors[i] * 0.5 / (0.6 + dot(way, way)); }
+        vColor = sum * (0.35 + 0.65 * own);
+        vec4 seen = viewMatrix * vec4(p, 1.0);
+        gl_PointSize = size * (0.35 + own * 0.9) / max(1.0, -seen.z);
+        gl_Position = projectionMatrix * seen;
+      }`,
+    fragmentShader: `
+      varying vec3 vColor;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        gl_FragColor = vec4(vColor * pow(max(0.0, 1.0 - d), 1.6), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  dust.frustumCulled = false;
+  dust.renderOrder = 3;
+  return { dust, values };
 }
 
-function toothGeometry() {
-  const half = (Math.PI * RING_OUTSIDE / TEETH) * 0.6;
-  const shape = new Shape([new Vector2(-half, -0.2), new Vector2(-half * 0.82, 1), new Vector2(half * 0.82, 1), new Vector2(half, -0.2)]);
-  const geometry = new ExtrudeGeometry(shape, { depth: TOOTH_DEPTH - 0.03, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.008, bevelSegments: 2 }).translate(0, 0, -(TOOTH_DEPTH - 0.03) / 2);
-  // Thinner towards its end, so that every tooth catches the light at its own angle.
-  const { position } = geometry.attributes;
-  for (let i = 0; i < position.count; i++) position.setZ(i, position.getZ(i) * (1 - 0.3 * Math.max(0, position.getY(i))));
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-/** A thick lens: flat behind, round in front. */
-function glassGeometry() {
-  const [radius, height, edge] = [0.995, 0.15, 0.05];
-  const ball = (radius ** 2 + height ** 2) / (2 * height);
-  const profile = [new Vector2(0, 0), new Vector2(radius - 0.01, 0), new Vector2(radius, 0.01), new Vector2(radius, edge)];
-  for (let i = 1; i <= 24; i++) {
-    const r = radius * (1 - i / 24);
-    profile.push(new Vector2(r, edge + Math.sqrt(ball ** 2 - r ** 2) - (ball - height)));
-  }
-  return new LatheGeometry(profile, 128).rotateX(Math.PI / 2);
-}
-
-/** The fingerprint of an address in enamel, one shape for each ring. Every segment that is on stands out of the ground. */
-function reliefGeometries(address) {
-  const [dark, bright, empty] = [new Color('#2f8f88'), new Color('#66fcf1'), new Color('#16262a')];
-  const parts = fingerprint(address).map(({ inside, outside, from, to, isOn, brightness }) => {
-    const shape = new Shape();
-    // Three.js counts angles from the right and against the clock.
-    shape.absarc(0, 0, outside, Math.PI / 2 - from, Math.PI / 2 - to, true);
-    shape.absarc(0, 0, inside, Math.PI / 2 - to, Math.PI / 2 - from, false);
-    const geometry = new ExtrudeGeometry(shape, { depth: isOn ? 0.03 : 0.004, curveSegments: 14, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 2 });
-    const color = isOn ? dark.clone().lerp(bright, brightness) : empty;
-    geometry.setAttribute('color', new Float32BufferAttribute(Array.from({ length: geometry.attributes.position.count }, () => color.toArray()).flat(), 3));
-    return geometry;
-  });
-  const middle = new CylinderGeometry(34 / 600, 34 / 600, 0.04, 48).rotateX(Math.PI / 2).translate(0, 0, 0.02).toNonIndexed();
-  middle.setAttribute('color', new Float32BufferAttribute(Array.from({ length: middle.attributes.position.count }, () => bright.toArray()).flat(), 3));
-  const rings = Array.from({ length: parts.length / 8 }, (_, ring) => mergeGeometries(parts.slice(ring * 8, ring * 8 + 8)));
-  return [...rings, middle];
-}
-
-/** How far a ring has turned: like a combination lock, one after the other from the inside, with a rest in between. */
-function searchAngle(ring, time) {
-  const turns = Math.max(0, time - 900 - ring * 110) / 4200;
-  const share = Math.min(1, (turns % 1) * 2.4);
-  const eased = share * share * (3 - 2 * share);
-  return (ring % 2 ? 1 : -1) * (Math.floor(turns) + eased) * (1 + ((ring * 3) % 5)) * (Math.PI / 4);
-}
-
-/** The middle of a picture as a square, not larger than needed. */
-function squareOf(picture) {
-  const { width, height } = picture;
-  const side = Math.min(width, height);
-  const size = Math.min(1024, side);
-  return drawn(size, size, (context) => {
-    context.fillStyle = '#0b1c1d';
-    context.fillRect(0, 0, size, size);
-    context.drawImage(picture, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
-  });
+/** Chips of metal that fly when a seal is struck. */
+function createChips(material, amount = 90) {
+  const mesh = new InstancedMesh(new TetrahedronGeometry(0.06), material, amount);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  const helper = new Object3D();
+  let chips = [];
+  let since = 0;
+  return {
+    mesh,
+    start({ x, y, z, scale }) {
+      since = 0;
+      mesh.visible = true;
+      chips = Array.from({ length: amount }, () => {
+        const angle = Math.random() * 2 * Math.PI;
+        const speed = 1.6 + Math.random() ** 2 * 5;
+        const edge = (0.9 + Math.random() * 0.5) * scale;
+        return {
+          place: [x + Math.sin(angle) * edge, y + Math.cos(angle) * edge, z + 0.2],
+          pace: [Math.sin(angle) * speed, Math.cos(angle) * speed + 1.2, 0.6 + Math.random() * 4],
+          turn: [Math.random() * 14 - 7, Math.random() * 14 - 7, Math.random() * 6],
+          size: 0.35 + Math.random() ** 3 * 1.5,
+        };
+      });
+    },
+    update(passed) {
+      if (!mesh.visible) return false;
+      since += passed;
+      const step = passed / 1000;
+      chips.forEach(({ place, pace, turn, size }, i) => {
+        pace[1] -= 9.5 * step;
+        for (let axis = 0; axis < 3; axis++) place[axis] += pace[axis] * step;
+        if (place[1] < FLOOR + 0.04 && pace[1] < 0) {
+          place[1] = FLOOR + 0.04;
+          pace[1] *= -0.34;
+          pace[0] *= 0.6;
+          pace[2] *= 0.6;
+        }
+        helper.position.set(...place);
+        helper.rotation.set(turn[0] * since / 1000, turn[1] * since / 1000, turn[2]);
+        helper.scale.setScalar(size * Math.min(1, Math.max(0.0001, (STRIKE.end - since) / 500)));
+        helper.updateMatrix();
+        mesh.setMatrixAt(i, helper.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.visible = since < STRIKE.end;
+      return true;
+    },
+  };
 }
 
 /* ---------- The scene ---------- */
 
-/** Without a graphics processor some browsers let the main one do its work. That is far too slow for this. */
-function isDrawnInSoftware(context) {
-  let name = context.getParameter(context.RENDERER);
-  if (name === 'WebKit WebGL') { // the browsers that hide the real name there
-    const info = context.getExtension('WEBGL_debug_renderer_info');
-    if (info) name = context.getParameter(info.UNMASKED_RENDERER_WEBGL);
-  }
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-}
-
-/** Draws the seal into a canvas. Returns null if this device has no graphics processor for it or a very slow one. */
-export function createSeal(canvas, size) {
+/** Draws into a canvas. Returns null if this device has no graphics processor for it or a very slow one. */
+export function createScene(canvas, { kind, ...size }) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
   if (!context || isDrawnInSoftware(context)) return null;
+  const isHall = kind === 'hall';
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
+  renderer.info.autoReset = false;
 
   const scene = new Scene();
   scene.environment = studio(renderer);
-  const camera = new PerspectiveCamera(VIEW_ANGLE, 1, 0.1, 80);
-  camera.position.z = 8;
-  const shine = new PointLight('#ffffff', 14, 0, 2);
+  scene.environmentIntensity = isHall ? 0.5 : 0.95;
+  if (isHall) {
+    scene.background = new Color(GROUND);
+    scene.fog = new Fog(GROUND, 13, 27);
+  }
+  const camera = new PerspectiveCamera(isHall ? HALL_ANGLE : VIEW_ANGLE, 1, 0.1, 80);
+  const shine = new PointLight('#ffffff', isHall ? 6 : 14, 0, 2);
   scene.add(shine);
 
-  const seal = new Group();
-  scene.add(seal);
-  const layers = { glass: new Group(), picture: new Group(), ring: new Group(), back: new Group() };
-  seal.add(...Object.values(layers));
+  const shared = createShared(renderer);
+  const seals = new Map();
+  const lights = createLights();
+  const room = isHall ? { ...createFloor(lights), ...(() => { const { dust, values } = createDust(lights); return { dust, dustValues: values }; })() } : null;
+  if (room) scene.add(room.floor, room.dust);
+  const chips = createChips(shared.metal);
+  scene.add(chips.mesh);
+  const mirrorCamera = new PerspectiveCamera();
 
-  // Ring, teeth and hash
-  const metal = new MeshPhysicalMaterial({ color: '#bccac7', metalness: 1, roughness: 0.27, clearcoat: 0.3, clearcoatRoughness: 0.3 });
-  layers.ring.add(new Mesh(ringGeometry(), metal));
-  const teeth = new InstancedMesh(toothGeometry(), metal, TEETH);
-  layers.ring.add(teeth);
-  const widest = Math.min(8192, renderer.capabilities.maxTextureSize);
-  const band = new Mesh(bandGeometry(RING_INSIDE + 0.01, RING_OUTSIDE - 0.03), metalWithLetters(hashLetters(null, 64), renderer, BRUSHED));
-  band.position.z = HALF_THICKNESS + 0.0015;
-  layers.ring.add(band);
-
-  // Picture
-  // It has a map of one colour from the start. A map that comes later would need a new shader, and the seal would stop for that time.
-  const plain = new CanvasTexture(drawn(2, 2, (context2d) => { context2d.fillStyle = '#13282a'; context2d.fillRect(0, 0, 2, 2); }));
-  plain.colorSpace = SRGBColorSpace;
-  const enamel = new MeshPhysicalMaterial({ map: plain, emissiveMap: plain, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-  const disc = new Mesh(new CircleGeometry(1.005, 128), enamel);
-  disc.position.z = 0.02;
-  const discBody = new Mesh(new CylinderGeometry(1.004, 1.004, 0.035, 128, 1, true).rotateX(Math.PI / 2), metal);
-  layers.picture.add(disc, discBody);
-
-  // Glass
-  const glass = new Mesh(glassGeometry(), new MeshPhysicalMaterial({
-    transmission: 1, roughness: 0.015, thickness: 0.22, ior: 1.38, clearcoat: 1, clearcoatRoughness: 0.02,
-    attenuationColor: '#effffd', attenuationDistance: 5, envMapIntensity: 0.75, specularIntensity: 0.8,
-  }));
-  glass.position.z = 0.075;
-  layers.glass.add(glass);
-
-  // Three.js puts white behind glass if the canvas is transparent. This wall in the colour of the page is there for the glass only.
-  const wall = new Mesh(new PlaneGeometry(60, 60), new MeshBasicMaterial({ color: '#1c4e4f', depthWrite: false, toneMapped: false }));
-  wall.position.z = -8;
-  wall.renderOrder = -1;
-  wall.onBeforeRender = (_renderer, _scene, _camera, _geometry, material) => { material.colorWrite = !!renderer.getRenderTarget(); };
-  scene.add(wall);
-
-  // Back
-  const back = new Mesh(new CircleGeometry(1.005, 128).rotateY(Math.PI), metalWithLetters(backLetters({ title: '', lines: [] }), renderer));
-  back.position.z = -0.12;
-  const plate = new Mesh(new CylinderGeometry(1.004, 1.004, 0.07, 128).rotateX(Math.PI / 2), metal);
-  plate.position.z = -0.083;
-  layers.back.add(back, plate);
-
-  /* ---------- State ---------- */
-
-  const now = { x: 0, y: 0, spin: 0, apart: 0, scale: 1, turn: 0, tilt: 0, left: 0, up: 0 };
-  const goal = { ...now };
-  let speed = 0; // of a spin by hand
-  let isHeld = false;
   let isStill = false;
-  let lengths = null;
-  let cutSince = null;
-  let searching = null; // { rings, since }
   let frame = 0;
   let lastTime = 0;
   let slowFrames = 0;
+  let isRunning = false;
   let density = size.ratio;
-  const helper = new Object3D();
-
-  /** `share` goes from 0 (smooth) to 1 (all teeth cut), clockwise from the top. */
-  function placeTeeth(share) {
-    for (let i = 0; i < TEETH; i++) {
-      const progress = Math.min(1, Math.max(0, share * (TEETH + 14) - i) / 14);
-      const eased = 1 - (1 - progress) ** 3;
-      const angle = toothAngle(i);
-      helper.position.set(Math.sin(angle) * (RING_OUTSIDE - 0.02), Math.cos(angle) * (RING_OUTSIDE - 0.02), 0);
-      helper.rotation.set(0, 0, -angle);
-      helper.scale.set(1, lengths ? Math.max(0.0001, (lengths[i] + 0.02) * eased) : 0.0001, 1);
-      helper.updateMatrix();
-      teeth.setMatrixAt(i, helper.matrix);
-    }
-    teeth.instanceMatrix.needsUpdate = true;
-    teeth.visible = !!lengths;
-  }
-  placeTeeth(0);
+  // Firefox cannot say when its shaders are ready, and three.js would write a warning about that.
+  const buildShaders = () => (renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera));
+  const look = { x: 0, y: 0, goalX: 0, goalY: 0 };
+  const view = { x: 0, y: 0, z: 8, atX: 0, atY: 0, atZ: 0 };
+  const goalView = { ...view };
+  let shakeSince = null;
 
   function resize() {
     const { width, height } = size;
@@ -313,85 +217,125 @@ export function createSeal(canvas, size) {
     renderer.setPixelRatio(density);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // The seal always fits into the shorter side.
-    camera.position.z = DISTANCE * Math.max(1, 1 / camera.aspect);
+    if (room) {
+      room.target.setSize(Math.ceil(width * density * 0.42), Math.ceil(height * density * 0.42));
+      room.dustValues.size.value = height * density * 0.085;
+    } else {
+      camera.position.z = DISTANCE * Math.max(1, 1 / camera.aspect); // the seal always fits into the shorter side
+    }
     camera.updateProjectionMatrix();
   }
 
-  function apply(time) {
-    const breathe = isStill ? 0 : 1;
-    seal.rotation.set(
-      now.tilt + now.y * 0.42 + Math.sin(time / 2300) * 0.05 * breathe,
-      now.turn + now.spin + now.x * 0.6 + Math.sin(time / 3100) * 0.16 * breathe,
-      0,
-    );
-    seal.position.set(now.left, now.up + Math.sin(time / 1900) * 0.015 * breathe, 0);
-    seal.scale.setScalar(now.scale);
-    const { apart } = now;
-    layers.glass.position.z = apart * 1.35;
-    layers.picture.position.z = apart * 0.62;
-    layers.ring.position.z = apart * -0.1;
-    layers.back.position.z = apart * -0.85;
-    if (searching && !isStill) searching.rings.forEach((ring, index) => { ring.rotation.z = searchAngle(index, time - searching.since); });
+  /** What the floor mirrors: the same room from below it. */
+  function drawMirror() {
+    const { floor, dust, target, values } = room;
+    mirrorCamera.projectionMatrix.copy(camera.projectionMatrix);
+    mirrorCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    mirrorCamera.position.set(camera.position.x, 2 * FLOOR - camera.position.y, camera.position.z);
+    mirrorCamera.up.set(0, -1, 0);
+    mirrorCamera.lookAt(view.atX, 2 * FLOOR - view.atY, view.atZ);
+    mirrorCamera.updateMatrixWorld();
+    // From a place on the floor to a place in this picture.
+    values.place.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(mirrorCamera.projectionMatrix).multiply(mirrorCamera.matrixWorldInverse);
+    floor.visible = false;
+    dust.visible = false;
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.render(scene, mirrorCamera);
+    renderer.setRenderTarget(null);
+    floor.visible = true;
+    dust.visible = true;
+  }
 
-    let light = 14;
-    if (cutSince !== null) {
-      const share = Math.min(1, (time - cutSince) / CUT_TIME);
-      placeTeeth(share);
-      light = 14 + 60 * Math.sin(Math.PI * share);
-      const angle = share * 2 * Math.PI;
-      shine.position.set(Math.sin(angle) * 1.9, Math.cos(angle) * 1.9, 1.1);
-      if (share === 1) cutSince = null;
-    } else {
-      shine.position.set(now.x * 3.2 - 1.3 + now.left, 1.7 - now.y * 2.6 + now.up, 2.6);
+  const SINGLE_SWAY = { x: 0.6, y: 0.42, swing: 0.16, drift: 0.015 };
+  const HALL_SWAY = { x: 0.3, y: 0.16, swing: 0.2, drift: 0.07 };
+
+  /** One step of everything that moves. Returns whether something still does. */
+  function update(time, passed) {
+    let isMoving = false;
+    const pace = isStill ? 1 : 1 - Math.exp(-passed / 190);
+    look.x += (look.goalX - look.x) * pace;
+    look.y += (look.goalY - look.y) * pace;
+    if (Math.abs(look.goalX - look.x) + Math.abs(look.goalY - look.y) > 0.0005) isMoving = true;
+
+    const conditions = { isStill, lookX: look.x, lookY: look.y, sway: isHall ? HALL_SWAY : SINGLE_SWAY };
+    let index = 0;
+    for (const seal of seals.values()) {
+      if (seal.update(time, passed, conditions)) isMoving = true;
+      if (index < MOST_LIGHTS) {
+        lights.places.value[index].copy(seal.object.position);
+        lights.colors.value[index].copy(seal.own.light.value).multiplyScalar(seal.power * 1.5);
+        index++;
+      }
     }
-    shine.intensity = light;
+    for (; index < MOST_LIGHTS; index++) lights.colors.value[index].setRGB(0, 0, 0);
+    if (chips.update(passed)) isMoving = true;
+
+    if (isHall) {
+      const share = isStill ? 1 : 1 - Math.exp(-passed / 130);
+      for (const key of Object.keys(view)) {
+        const by = (goalView[key] - view[key]) * share;
+        view[key] += by;
+        if (Math.abs(by) > 0.0002) isMoving = true;
+      }
+      const hit = shakeSince === null ? 0 : Math.exp(-(time - shakeSince) / 110);
+      if (hit < 0.01) shakeSince = null;
+      const shake = shakeSince === null || isStill ? 0 : hit * 0.05;
+      const moving = isStill ? 0 : 1;
+      camera.position.set(
+        view.x + look.x * 0.55 + Math.sin(time / 5200) * 0.1 * moving + Math.sin(time / 17) * shake,
+        view.y - look.y * 0.22 + Math.sin(time / 23) * shake,
+        view.z,
+      );
+      camera.lookAt(view.atX, view.atY, view.atZ);
+      camera.updateMatrixWorld();
+      shine.position.set(view.x + look.x * 5, view.y + 2.6 - look.y * 2, view.z - 4);
+      room.dustValues.time.value = isStill ? 0 : time / 1000;
+      room.dustValues.middle.value = view.z - 10;
+    } else {
+      const [seal] = seals.values();
+      shine.position.set(look.x * 3.2 - 1.3 + (seal?.now.x ?? 0), 1.7 - look.y * 2.6 + (seal?.now.y ?? 0), 2.6);
+    }
+    return isMoving;
+  }
+
+  function draw() {
+    renderer.info.reset();
+    if (room?.values.mirrored.value) drawMirror();
     renderer.render(scene, camera);
   }
 
   function step() {
     frame = 0;
     const time = performance.now();
-    const passed = Math.min(50, time - lastTime);
     // A slow device gets fewer pixels. Long gaps say nothing about it: a covered window gets one frame per second.
     const gap = time - lastTime;
-    if (gap < 250) slowFrames = gap > 26 ? slowFrames + 1 : Math.max(0, slowFrames - 0.25);
-    if (slowFrames > 14 && density > 0.75) {
+    lastTime = time;
+    if (gap < 250) slowFrames = gap > 24 ? slowFrames + 1 : Math.max(0, slowFrames - 0.25);
+    if (slowFrames > 14) {
       slowFrames = 0;
-      density = Math.max(0.75, density * 0.7);
+      if (density > 1) density = 1;
+      else if (room?.values.mirrored.value) room.values.mirrored.value = 0;
+      else density = Math.max(0.6, density * 0.8);
       resize();
     }
-    lastTime = time;
-
-    if (!isHeld && Math.abs(speed) > 0.00001) {
-      goal.spin += speed * passed;
-      speed *= Math.exp(-passed / 700);
-    } else if (!isHeld) {
-      speed = 0;
-      goal.spin = Math.round(goal.spin / Math.PI) * Math.PI; // it comes to rest on one of its sides
-    }
-    let moved = 0;
-    for (const key of Object.keys(now)) {
-      const share = isStill ? 1 : 1 - Math.exp(-passed / (key === 'spin' ? 220 : 160));
-      const by = (goal[key] - now[key]) * share;
-      now[key] += by;
-      moved += Math.abs(by);
-    }
-    apply(time);
-    if (!isStill || moved > 0.0002 || cutSince !== null || speed) frame = requestAnimationFrame(step);
+    const isMoving = update(time, Math.min(50, gap));
+    draw();
+    if (!isStill || isMoving) frame = requestAnimationFrame(step);
   }
   const wake = () => { if (!frame && isRunning) { lastTime = performance.now(); frame = requestAnimationFrame(step); } };
-  let isRunning = false;
 
   /** Reading one pixel back waits until the picture is finished. */
   function drawFully(time) {
-    apply(time);
+    update(time, 0);
+    draw();
     context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   /** The first picture does not count, because it builds the shaders. */
   function drawingTime() {
-    const times = Array.from({ length: 4 }, () => {
+    const times = Array.from({ length: 5 }, () => {
       const start = performance.now();
       drawFully(0);
       return performance.now() - start;
@@ -400,7 +344,9 @@ export function createSeal(canvas, size) {
   }
 
   const made = {
-    /** Draws only while the seal is on the screen. */
+    /** Milliseconds for one picture at the start, with one seal. */
+    time: 0,
+    /** Draws only while the scene is on the screen. */
     run(value) {
       isRunning = value;
       if (value) wake();
@@ -414,78 +360,96 @@ export function createSeal(canvas, size) {
     },
     /** Without movement for visitors who asked for it. */
     setStill(value) { isStill = value; wake(); },
-    /** Where the seal is to be: { x, y } from the pointer, { turn, tilt, apart, scale, left, up } from the page. */
-    move(values) { Object.assign(goal, values); wake(); },
-    jump(values) { Object.assign(goal, values); Object.assign(now, values); wake(); },
-    /** Draws it in its place, without the way there. Resolves when the canvas shows that picture. */
-    show() {
-      Object.assign(now, goal);
+    /** Where the pointer is, from -1 to 1 on both axes. */
+    look(x, y) { look.goalX = x; look.goalY = y; wake(); },
+    /** Where the camera of the hall stands and what it looks at. */
+    view(values, isAtOnce) {
+      Object.assign(goalView, values);
+      if (isAtOnce) Object.assign(view, values);
+      wake();
+    },
+    add(id, options) {
+      const model = createModel(shared, options);
+      seals.set(id, model);
+      scene.add(model.object);
+      wake();
+    },
+    remove(id) {
+      seals.get(id)?.dispose();
+      seals.delete(id);
+      wake();
+    },
+    /** Draws everything in its place, without the way there. Resolves when the canvas shows that picture. */
+    async show() {
+      // The shaders of everything that comes later are built here as well, or the strike would stop for that time.
+      chips.mesh.visible = true;
+      if (room?.values.mirrored.value) {
+        renderer.setRenderTarget(room.target);
+        const mirrored = buildShaders();
+        renderer.setRenderTarget(null);
+        await Promise.all([mirrored, buildShaders()]);
+      } else await buildShaders();
+      for (const { now, goal } of seals.values()) Object.assign(now, goal, { bright: isHall ? 0 : goal.bright });
+      Object.assign(view, goalView);
       drawFully(performance.now());
-      return new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+      chips.mesh.visible = false;
+      drawFully(performance.now());
+      await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
     },
-    hold() { isHeld = true; speed = 0; },
-    drag(by, milliseconds) { goal.spin += by; speed = by / Math.max(8, milliseconds); wake(); },
-    letGo() { isHeld = false; wake(); },
-    turnOver() { goal.spin += Math.PI; wake(); },
-    setPicture(picture) {
-      const texture = new Texture(squareOf(picture));
-      texture.colorSpace = SRGBColorSpace;
-      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      texture.needsUpdate = true;
-      made.clearPicture();
-      Object.assign(enamel, { map: texture, emissiveMap: texture, emissiveIntensity: 0.55 });
-    },
-    clearPicture() {
-      if (enamel.map !== plain) enamel.map.dispose();
-      Object.assign(enamel, { map: plain, emissiveMap: plain, emissiveIntensity: 0 });
+    /** Brings the press down on a seal that waits for it. */
+    strike(id) {
+      const seal = seals.get(id);
+      if (!seal) return;
+      seal.strike(isStill);
       wake();
-    },
-    /** With `isSearching` the rings turn as if they were looking for their address. */
-    setRelief(address, isSearching) {
-      const material = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12, emissive: '#66fcf1', emissiveIntensity: 0.07 });
-      const shapes = reliefGeometries(address);
-      const reliefs = (isSearching ? shapes : [mergeGeometries(shapes)]).map((shape) => new Mesh(shape, material));
-      reliefs.forEach((relief) => { relief.position.z = 0.022; });
-      layers.picture.add(...reliefs);
-      searching = isSearching ? { rings: reliefs, since: performance.now() } : null;
-      wake();
-    },
-    setHash(hash, isNew) {
-      lengths = toothLengths(hash);
-      const old = band.material;
-      band.material = metalWithLetters(hashLetters(lengths && hash, lengths ? widest : 64), renderer, BRUSHED);
-      old.map.dispose();
-      old.bumpMap.dispose();
-      old.dispose();
-      if (isNew && lengths && !isStill) cutSince = performance.now();
-      else placeTeeth(1);
-      wake();
-    },
-    setBack(text) {
-      const old = back.material;
-      back.material = metalWithLetters(backLetters(text), renderer, { bumpScale: 0.6 });
-      old.map.dispose();
-      old.bumpMap.dispose();
-      old.dispose();
-      wake();
+      if (isStill) return;
+      setTimeout(() => {
+        const { x, y, z, scale } = seal.goal;
+        chips.start({ x, y, z, scale });
+        shakeSince = performance.now();
+      }, STRIKE.hit);
     },
     dispose() {
       cancelAnimationFrame(frame);
       isRunning = false;
-      scene.traverse(({ geometry, material }) => {
-        geometry?.dispose();
-        material?.map?.dispose();
-        material?.bumpMap?.dispose();
-        material?.dispose();
-      });
+      for (const seal of seals.values()) seal.dispose();
+      scene.traverse(({ geometry, material }) => { geometry?.dispose(); material?.dispose(); });
+      for (const value of Object.values(shared)) value.dispose?.();
+      room?.target.dispose();
       scene.environment.dispose();
-      renderer.dispose();
       renderer.forceContextLoss(); // a browser allows only a few of them at the same time
     },
   };
+  // Orders for one seal. The first value is its number.
+  for (const action of ['hold', 'drag', 'letGo', 'turnOver', 'setPicture', 'clearPicture', 'setRelief', 'setBack']) {
+    made[action] = (id, ...values) => { seals.get(id)?.[action](...values); wake(); };
+  }
+  made.setHash = (id, hash, how) => {
+    seals.get(id)?.setHash(hash, isStill && how === 'strike' ? 'done' : how === 'strike' ? 'wait' : how);
+    if (how === 'strike' && hash && !isStill) made.strike(id);
+    wake();
+  };
+  /** Where a seal is to be: { x, y, z, scale, turn, tilt, apart, rise }. */
+  made.move = (id, values, isAtOnce) => {
+    const seal = seals.get(id);
+    if (!seal) return;
+    Object.assign(seal.goal, values);
+    if (isAtOnce) Object.assign(seal.now, values);
+    wake();
+  };
 
   resize();
-  if (drawingTime() < TOO_SLOW) return made;
+  made.add(0, { widest: 8192 });
+  if (isHall) made.view({ x: 0, y: 0, z: 9 }, true);
+  made.time = drawingTime();
+  if (made.time < TOO_SLOW) {
+    if (isHall) made.remove(0);
+    // On a slower graphics processor the floor shows only the light, and the picture has fewer pixels.
+    if (made.time > 14 && room) room.values.mirrored.value = 0;
+    if (made.time > 9) density = Math.min(1, density);
+    resize();
+    return made;
+  }
   made.dispose();
   return null;
 }

@@ -4,8 +4,10 @@ import { formatEther } from 'viem';
 import { useConfig, useConnection } from 'wagmi';
 import toast from 'react-hot-toast';
 import { CheckCircle2, ImagePlus, Loader2, RefreshCw } from 'lucide-react';
+import UnderBar from '../components/layout/UnderBar';
 import ConnectPrompt from '../components/ui/ConnectPrompt';
 import Hash from '../components/ui/Hash';
+import { useLight } from '../hooks/useLight';
 import { useListingFee, useSendCall } from '../hooks/useMarket';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useSlow } from '../hooks/useSlow';
@@ -16,6 +18,7 @@ import { describeError } from '../utils/errors';
 import { formatPrice } from '../utils/format';
 import { askListingFee, checkCall, CHECK_TIME, parsePrice, switchToSCAI } from '../utils/market';
 import { createTokenUri } from '../utils/metadata';
+import { takeCarriedPicture } from '../utils/ownPicture';
 import { EXAMPLE_NAMES, suggestNames } from '../utils/suggestNames';
 import { prepareImage, uploadImage } from '../utils/upload';
 import { IMAGE_TYPES } from '../utils/uploadRules';
@@ -118,10 +121,9 @@ const Mint = () => {
 
   const setField = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
-  const handleFile = async (e) => {
-    const file = e.target.files[0];
-    e.target.value = ''; // so that choosing the same file again is noticed
-    if (!file) return;
+  const light = useLight(imageUrl);
+
+  const takeFile = async (file) => {
     const choice = ++latestChoice.current;
     setIsPreparing(true); // a large picture takes seconds, and minting now would use the previous one
     try {
@@ -139,6 +141,18 @@ const Mint = () => {
       if (choice === latestChoice.current) setIsPreparing(false);
     }
   };
+
+  const handleFile = (e) => {
+    const [file] = e.target.files;
+    e.target.value = ''; // so that choosing the same file again is noticed
+    if (file) takeFile(file);
+  };
+
+  // The picture that the visitor has tried out on the start page.
+  useEffect(() => {
+    const file = takeCarriedPicture();
+    if (file) queueMicrotask(() => takeFile(file));
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -198,7 +212,8 @@ const Mint = () => {
   const buttonText = step?.button ?? (chainId === SCAI_CHAIN_ID ? 'Mint and put up for sale' : 'Switch to SCAI and mint');
 
   return (
-    <div className="flex-grow bg-[radial-gradient(60rem_44rem_at_78%_22rem,#246464,transparent)]">
+    <div style={light} className="glow flex-grow [--glow-x:74%]">
+      <UnderBar />
       <div className="page grid lg:grid-cols-[1fr_1.05fr] gap-x-16 gap-y-8 pt-10 md:pt-14 pb-20">
         <div className="min-w-0">
           <h1 className="display text-white">{minted ? 'Minted' : 'Mint'}</h1>
@@ -312,7 +327,7 @@ const Mint = () => {
           />
           {!minted && (
             <p className="max-lg:hidden text-center text-base">
-              {image ? 'The seal shows the middle of your image. The whole image is stored.' : 'Your image goes under the glass. The mint cuts the edge.'}
+              {image ? 'The seal shows the middle of your image. The whole image is stored.' : 'Your image goes under the glass. The mint strikes the edge.'}
             </p>
           )}
         </div>

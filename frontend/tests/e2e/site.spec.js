@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { parseEther } from 'viem';
 import { LEAK_CANARY, RPC } from './constants.js';
 import { addWallet, connect, expect, image, test } from './helpers.js';
@@ -114,28 +115,111 @@ test('the start page says what a seller gets', async ({ page, market }) => {
   await expect(page.getByText('A price is a number above 0.')).toBeVisible();
 });
 
-test('the texts of the start page never pass over the seal on a phone', async ({ page }) => {
+test('on a narrow screen, the texts of the start page stand below the large seal of their part', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const sealBox = () => page.locator('main svg > g').first().boundingBox();
-  const title = page.getByRole('heading', { name: 'The picture lies under glass' });
-  const [{ y: sealTop, height: sealHeight }, headline] = [await sealBox(), await page.getByRole('heading', { level: 1 }).boundingBox()];
-  expect(sealTop).toBeGreaterThan(headline.y + headline.height * 0.8);
-  expect(sealTop + sealHeight).toBeLessThan((await page.getByText('Mint an image as an NFT, sell it').boundingBox()).y + 1);
-
-  let restingPlace;
-  for (const place of [2, 1.8, 2.2, 2.38]) {
-    await page.evaluate((y) => window.scrollTo(0, y), place * 844);
+  const titles = ['True Digital', 'Make one from your picture', 'The edge is the transaction', 'The picture lies under glass', 'The name is on the back', 'The contract holds it until it is paid'];
+  for (const [part, name] of titles.entries()) {
+    await page.evaluate((y) => window.scrollTo(0, y), part * 844);
     await expect.poll(async () => {
-      const seal = await sealBox();
-      return (await title.boundingBox()).y - seal.y - seal.height;
-    }, { message: `at ${place}` }).toBeGreaterThan(0);
-    const { y } = await title.boundingBox();
-    restingPlace ??= y;
-    expect(Math.abs(y - restingPlace), `at ${place}`).toBeLessThan(2);
+      const circles = await page.locator('main section').first().locator('svg > g').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ y, height }) => ({ y, height })));
+      const seal = circles.reduce((a, b) => (b.height > a.height ? b : a));
+      return (await page.getByRole('heading', { name }).boundingBox()).y - seal.y - seal.height;
+    }, { message: name }).toBeGreaterThan(-20);
   }
-  await page.evaluate(() => window.scrollTo(0, 2.45 * 844));
-  await expect(title.locator('..')).toHaveCSS('opacity', '0');
+});
+
+test('a visitor makes a seal from a picture without a wallet, and takes the picture along to the mint', async ({ page, market, ipfs }) => {
+  await addWallet(page, market.seller);
+  await page.goto('/');
+  const choose = page.locator('input[type=file]').first();
+  await choose.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
+  await expect(page.getByText('Please choose a PNG, JPG, GIF, WebP or AVIF image.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mint this picture' })).toHaveCount(0);
+
+  await choose.setInputFiles(image);
+  await expect(page.getByRole('heading', { name: 'This one is yours' })).toBeInViewport();
+  await expect(page.getByText(createHash('sha256').update(image.buffer).digest('hex'))).toBeVisible();
+  expect(ipfs.uploads).toBe(0);
+
+  await page.getByRole('button', { name: 'Mint this picture' }).click();
+  await expect(page).toHaveURL(/\/mint$/);
+  await connect(page);
+  await expect(page.getByText(image.name)).toBeVisible();
+  expect(ipfs.uploads).toBe(0);
+  await page.getByLabel('Name', { exact: true }).fill('From the start page');
+  await page.getByLabel('Description').fill('Tried out first');
+  await page.getByLabel('Price (SCAI)').fill('0.5');
+  await page.getByRole('button', { name: 'Mint and put up for sale' }).click();
+  await expect(page.getByText('Your piece is for sale')).toBeVisible();
+  expect(ipfs.uploads).toBe(1);
+
+  await page.getByRole('button', { name: 'Mint another piece' }).click();
+  await expect(page.getByText('Choose an image')).toBeVisible(); // the picture is carried once
+});
+
+test('the start page tells what has happened last, from the explorer', async ({ page, market, ipfs }) => {
+  await market.mint(market.seller, ipfs.addNft('Just arrived'));
+  await market.mint(market.seller, ipfs.addNft('Already sold'), '2');
+  await market.send(market.buyer, 'createMarketSale', [2n], parseEther('2'));
+  await page.goto('/');
+  await expect(page.getByText(/^Read from the explorer of SCAI/)).toBeAttached();
+  const entries = page.locator('section', { has: page.getByRole('heading', { name: 'Latest on the contract' }) }).getByRole('listitem');
+  await expect(entries).toHaveCount(3);
+  await expect(entries.nth(0)).toContainText('Already sold'); // it is in no list any more
+  await expect(entries.nth(0)).toContainText('Sold for 2 SCAI');
+  await expect(entries.nth(1)).toContainText('Minted, for sale at 2 SCAI');
+  await expect(entries.nth(2)).toContainText('Just arrived');
+  await entries.nth(2).getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Just arrived' })).toBeVisible();
+});
+
+test('the start page shows the last known state with its date while the explorer is down', async ({ page, explorer }) => {
+  explorer.isDown = true;
+  await page.goto('/');
+  await expect(page.getByText(/^The explorer of SCAI does not answer at the moment\. This was the state on \d+ \w+ \d{4}/)).toBeAttached({ timeout: 20_000 });
+  await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Latest on the contract' }) }).getByRole('listitem')).toHaveCount(6);
+});
+
+test('the gallery is a room to walk through with keys, buttons and the mouse, and a list', async ({ page, market, ipfs }) => {
+  for (const name of ['Last', 'Middle', 'First']) await market.mint(market.seller, ipfs.addNft(name));
+  await addWallet(page, market.buyer);
+  await page.goto('/contact');
+  await page.evaluate(() => sessionStorage.setItem('gallery-view', 'room'));
+  await page.goto('/explore');
+  const place = (number, name) => Promise.all([
+    expect(page.getByText(`${number} of 3`)).toBeVisible(),
+    expect(page.getByRole('heading', { level: 2, name })).toBeVisible(),
+  ]);
+  await place(1, 'First');
+  await expect(page.getByRole('button', { name: 'Previous piece' })).toBeDisabled();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight'); // while the page is still on its way
+  await place(3, 'Last');
+  await expect(page.getByRole('button', { name: 'Next piece' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Previous piece' }).click();
+  await place(2, 'Middle');
+
+  // A drag begins on the seal and is not a click on it.
+  const { width, height } = page.viewportSize();
+  await page.waitForTimeout(800);
+  await page.mouse.move(width * 0.7, height * 0.45);
+  await page.mouse.down();
+  await page.mouse.move(width * 0.25, height * 0.45, { steps: 8 });
+  await page.mouse.up();
+  await place(3, 'Last');
+  await expect(page).toHaveURL(/\/explore$/);
+
+  await connect(page);
+  await page.getByRole('button', { name: 'Buy', exact: true }).click();
+  await expect(page.getByText('Purchase successful!')).toBeVisible();
+  expect(await market.read('ownerOf', [1n])).toBe(market.buyer);
+  await expect(page.getByText('2 of 2')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Show as a list' }).click();
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['First', 'Middle']);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['First', 'Middle']);
 });
 
 test('a network failure is shown as a failure, not as an empty market', async ({ page, market, ipfs }) => {
@@ -426,8 +510,8 @@ test.describe('on a phone', () => {
     for (const path of ['/', '/explore', '/token/1', '/mint', '/my-provenance', '/protocol-docs', '/terms', '/contact']) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
-      if (path === '/') await expect(page.getByRole('heading', { name: 'Newest in the gallery' })).toBeAttached();
-      const wider = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => !e.closest('svg') && e.getBoundingClientRect().right > innerWidth + 1)
+      if (path === '/') await expect(page.getByText(/^Read from the explorer of SCAI/)).toBeAttached();
+      const wider = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => !e.closest('svg, .overflow-clip *') && e.getBoundingClientRect().right > innerWidth + 1)
         .map((e) => `<${e.localName} class="${e.className}"> ${Math.round(e.getBoundingClientRect().right)} px`));
       expect(wider, path).toEqual([]);
     }

@@ -27,7 +27,8 @@ const SECTIONS = [
     title: 'What the seal shows',
     children: (
       <>
-        <p>The seal of a token is drawn from its data. Its 64 teeth are the 64 characters of the transaction that minted it: 0 is the shortest tooth, f the longest. The characters stand in the ring below their teeth, clockwise from the top. The image lies in the middle.</p>
+        <p>The seal of a token is drawn from its data. Its 64 teeth are the 64 characters of the transaction that minted it: 0 is the shortest tooth, f the longest. The characters stand in the ring below their teeth, clockwise from the top. The image lies in the middle, and its strongest colour is the light of the seal.</p>
+        <p>A seal that you make on the start page has the SHA-256 of your file as its edge, which also has 64 characters. It is worked out in your browser, and nothing is uploaded.</p>
         <p>The history of a token comes from the public explorer of SCAI. If the explorer does not answer, the seal has a smooth edge and the page says so. Buying and selling do not depend on it.</p>
       </>
     ),

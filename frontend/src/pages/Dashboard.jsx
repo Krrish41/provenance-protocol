@@ -36,10 +36,11 @@ const ConnectedDashboard = ({ address }) => {
           <SealFlat address={address} className="w-full h-full" />
         </div>
       </div>
-      <p className="mt-5 mb-14 flex flex-wrap gap-x-10 gap-y-1 text-lg">
+      <p className="mt-5 flex flex-wrap gap-x-10 gap-y-1 text-lg">
         <span>Connected as <span className="font-mono text-white">{shorten(address)}</span></span>
         <span className="font-bold text-white">{count ?? '–'} {count === 1 ? 'piece' : 'pieces'}</span>
       </p>
+      <p className="mt-1 mb-14 text-base text-mist">The rings are your address, one for each of its 20 bytes, drawn in your browser.</p>
 
       <div className="space-y-20">
         <Section

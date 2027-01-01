@@ -10,11 +10,11 @@ export function useTilt(degrees) {
       const { style } = currentTarget.querySelector('.tilt');
       style.setProperty('--turn-x', `${(-y * 2 * degrees).toFixed(2)}deg`);
       style.setProperty('--turn-y', `${(x * 2 * degrees).toFixed(2)}deg`);
-      style.setProperty('--light', `${(x * 60).toFixed(1)}%`);
+      style.setProperty('--shine', `${(x * 60).toFixed(1)}%`);
     },
     onPointerLeave: ({ currentTarget }) => {
       const { style } = currentTarget.querySelector('.tilt');
-      for (const name of ['--turn-x', '--turn-y', '--light']) style.removeProperty(name);
+      for (const name of ['--turn-x', '--turn-y', '--shine']) style.removeProperty(name);
     },
   }), [degrees]);
 }

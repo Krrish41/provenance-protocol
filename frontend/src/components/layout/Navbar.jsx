@@ -74,7 +74,7 @@ const Navbar = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-50 h-18 bg-deep/90 backdrop-blur-md">
+      <header data-open={isMenuOpen || undefined} className="bar sticky top-0 z-50 h-18">
         <div className="page h-full flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 min-h-11 group" onClick={closeMenu}>
             <img src="/favicon.svg" alt="" width="34" height="34" className="transition-transform duration-700 ease-out group-hover:rotate-90" />

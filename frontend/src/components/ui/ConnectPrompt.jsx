@@ -1,3 +1,4 @@
+import UnderBar from '../layout/UnderBar';
 import { useWalletModal } from '../../context/useWalletModal';
 import Seal from '../../seal/Seal';
 import { MARKETPLACE_ADDRESS } from '../../utils/contract';
@@ -7,7 +8,8 @@ const ConnectPrompt = ({ children }) => {
   const { openWalletModal } = useWalletModal();
 
   return (
-    <div className="flex-grow flex bg-[radial-gradient(60rem_40rem_at_72%_45%,#1f5a5a,transparent)]">
+    <div className="glow flex-grow flex [--light:#33f2e6] [--glow-x:72%]">
+      <UnderBar />
       <div className="page grid md:grid-cols-2 items-center gap-10 py-12">
         <div className="max-md:order-2">
           <h2 className="display text-white">Connect your wallet</h2>

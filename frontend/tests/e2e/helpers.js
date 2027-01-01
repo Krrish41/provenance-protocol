@@ -168,13 +168,16 @@ export const test = base.extend({
   // The third, "juggler", is Playwright's own part of Firefox.
   // Firefox also reports the fonts of the seal's worker. If a test leaves the page while they load, it names a cancelled
   // request (status 2152398850 is NS_BINDING_ABORTED). "Invalid font descriptor" came only in such tests.
-  page: async ({ page }, use) => {
-    const allowed = /downloadable font: download failed.*status=2152398850|Invalid font descriptor|Failed to load resource|ERR_FAILED|CORS request did not succeed|incurring lazy initialization|no further warnings will be reported for this WebGL context|WebGL context was lost|preloaded using link preload|chrome:\/\/juggler/;
+  // The same happens to "ccip", a part of viem that is loaded after a failed call.
+  page: async ({ page, context }, use) => {
+    const allowed = /downloadable font: download failed.*status=2152398850|Invalid font descriptor|Loading failed for the module with source .*\/ccip-|Failed to load resource|ERR_FAILED|CORS request did not succeed|incurring lazy initialization|no further warnings will be reported for this WebGL context|WebGL context was lost|preloaded using link preload|chrome:\/\/juggler/;
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
       if (['error', 'warning'].includes(message.type()) && !allowed.test(message.text())) errors.push(message.text());
     });
+    // The gallery opens as a list everywhere, also in a browser that finds a graphics processor.
+    await context.addInitScript(() => { if (location.protocol === 'http:') sessionStorage.setItem('gallery-view', sessionStorage.getItem('gallery-view') ?? 'list'); });
     await use(page);
     expect(errors).toEqual([]);
   },

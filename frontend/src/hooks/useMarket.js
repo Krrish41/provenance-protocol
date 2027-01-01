@@ -5,8 +5,9 @@ import { MARKETPLACE_ADDRESS } from '../utils/contract';
 import {
   fetchHeldCount, fetchHeldPage, fetchItem, fetchListedCount, fetchListedPage, fetchListingFee, fetchMarketCount, fetchMarketPage, PAGE_SIZE, sendCall,
 } from '../utils/market';
-import { fetchHistory } from '../utils/history';
+import { fetchHistory, fetchStories } from '../utils/history';
 import { fetchMetadata } from '../utils/metadata';
+import { knownPiece } from '../utils/pieces';
 
 const FRESH_FOR = 30_000;
 const marketKey = (...parts) => ['market', MARKETPLACE_ADDRESS, ...parts];
@@ -85,9 +86,34 @@ export function useNft(tokenId) {
   return { nft: data === null ? null : nft, isPending, isError, refetch };
 }
 
+/** Some pieces by their numbers, in the same order. Only those that are not for sale and not part of the site are asked for one by one. */
+export function usePieces(tokenIds) {
+  const config = useConfig();
+  const { nfts, isPending } = useMarketNfts();
+  const isMissing = (tokenId) => !knownPiece(tokenId) && !nfts.some((nft) => nft.tokenId === tokenId);
+  const items = useQueries({
+    queries: tokenIds.map((tokenId) => ({
+      queryKey: marketKey('item', tokenId),
+      queryFn: () => fetchItem(config, tokenId),
+      enabled: !isPending && isMissing(tokenId),
+      staleTime: FRESH_FOR,
+      retry: false,
+    })),
+    combine: (results) => tokenIds.map((tokenId, index) => results[index].data
+      ?? { tokenId, details: { name: knownPiece(tokenId)?.name ?? `Piece #${tokenId}` } }),
+  });
+  const found = useDetails(items);
+  return tokenIds.map((tokenId, index) => nfts.find((nft) => nft.tokenId === tokenId) ?? found[index]);
+}
+
 /** What has happened to a piece since its mint, oldest first. */
 export function useHistory(tokenId) {
   return useQuery({ queryKey: marketKey('history', tokenId), queryFn: () => fetchHistory(tokenId), staleTime: FRESH_FOR, retry: 1 });
+}
+
+/** What has happened to all pieces. With `isLive` the explorer is asked again every half a minute while the page is open. */
+export function useStories({ isLive = false } = {}) {
+  return useQuery({ queryKey: marketKey('stories'), queryFn: fetchStories, staleTime: FRESH_FOR, refetchInterval: isLive && FRESH_FOR, retry: 1 });
 }
 
 /** How many pieces are for sale, or undefined while that is unknown. */

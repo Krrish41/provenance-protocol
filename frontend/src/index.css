@@ -15,16 +15,13 @@
 }
 
 @theme {
-  --color-deep: #071a1b;    /* the page */
-  --color-surface: #0e2c2d; /* cards, windows, fields */
-  --color-raised: #174042;  /* what lies on a surface */
-  --color-line: #2b5b5c;
+  --color-deep: #060b0d;    /* the page, and the darkness of the hall: GROUND in shape.js */
+  --color-surface: #10191c; /* cards, windows, fields */
+  --color-raised: #1b272b;  /* what lies on a surface */
+  --color-line: #31444a;
   --color-silver: #dce6e3;  /* text */
   --color-mist: #a3bab6;    /* quieter text */
   --color-lime: #66fcf1;    /* only for what can be clicked */
-  --color-pale: #dbe5e2;    /* the light scenes */
-  --color-ink: #0a2324;     /* text on them */
-  --color-moss: #3d5b5a;    /* quieter text on them */
   --color-good: #8fe3b4;
   --color-bad: #ffa398;
 
@@ -69,7 +66,7 @@
 }
 
 html {
-    scroll-padding-top: 5.5rem; /* what the keyboard reaches must not end up under the menu bar */
+  scroll-padding-top: 5.5rem; /* what the keyboard reaches must not end up under the menu bar */
   scrollbar-color: var(--color-line) var(--color-deep);
 }
 
@@ -87,10 +84,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-lime);
   outline-offset: 3px;
-}
-
-.text-ink :focus-visible {
-  outline-color: var(--color-ink);
 }
 
 @layer components {
@@ -117,18 +110,82 @@ body {
     padding-inline: clamp(1rem, 4.5vw, 4.5rem);
   }
 
-  /* As wide as the screen. On a phone the letters are narrower instead of smaller. */
+  /* The title of the site. On a phone the letters are narrower instead of smaller. */
   .hero-title {
-    font-size: max(3rem, min(17vw, 19svh));
+    font-size: max(3rem, min(14vw, 13svh));
     font-weight: 820;
-    font-stretch: 86%;
-    line-height: 0.92;
+    font-stretch: 90%;
+    line-height: 0.94;
     letter-spacing: -0.03em;
   }
   @media (min-width: 640px) {
     .hero-title {
-      font-size: max(3rem, min(11.4vw, 19svh, 10.3rem));
+      font-size: max(3rem, min(5.2vw, 13svh, 7rem));
       font-stretch: 125%;
+    }
+  }
+
+  /* The menu bar. Over a room or the light of a piece it has no ground, see UnderBar.jsx. */
+  .bar {
+    background: color-mix(in srgb, var(--color-deep) 92%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  [data-under-bar] .bar {
+    background: linear-gradient(to bottom, rgb(6 11 13 / 0.85), transparent);
+    backdrop-filter: none;
+  }
+  /* It is always in the picture. Without this, the page would move when the focus comes into it. */
+  .bar * {
+    scroll-margin-top: -5.5rem;
+  }
+  .bar[data-open] {
+    background: var(--color-deep);
+  }
+
+  /* The light of a piece in the haze around it and on the floor below. --light comes from its picture, see useLight.js. */
+  .glow {
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    margin-top: -4.5rem; /* below the menu bar */
+    padding-top: 4.5rem;
+  }
+  .glow::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      radial-gradient(46rem 40rem at var(--glow-x, 28%) min(24rem, 42%), color-mix(in srgb, var(--light) 36%, transparent), transparent 72%),
+      radial-gradient(60rem 15rem at var(--glow-x, 28%) min(52rem, 94%), color-mix(in srgb, var(--light) 30%, transparent), transparent 74%);
+    pointer-events: none;
+  }
+  @media (max-width: 1023px) {
+    .glow::before {
+      background:
+        radial-gradient(max(20rem, 62vw) 21rem at 50% 15.5rem, color-mix(in srgb, var(--light) 36%, transparent), transparent 74%),
+        radial-gradient(max(22rem, 70vw) 6rem at 50% 28rem, color-mix(in srgb, var(--light) 22%, transparent), transparent 74%);
+    }
+  }
+
+  /* One part of the start page. The text stands below the seals, where the room is dark. */
+  .part {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100lvh;
+    padding-bottom: 9svh;
+  }
+
+  /* Darkness behind the texts of the start page, so that they can be read over every picture. */
+  .scrim {
+    background: radial-gradient(62% 62% at 16% 92%, rgb(6 11 13 / 0.88) 30%, rgb(6 11 13 / 0.5) 64%, transparent);
+  }
+  @media (orientation: portrait) {
+    .scrim {
+      background:
+        linear-gradient(to bottom, rgb(6 11 13 / 0.92) 6%, transparent 17%),
+        linear-gradient(to top, rgb(6 11 13 / 0.94) 24%, rgb(6 11 13 / 0.66) 44%, transparent 62%);
     }
   }
 
@@ -149,7 +206,7 @@ body {
     position: absolute;
     inset: 0 -60%;
     background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.2) 50%, transparent 62%);
-    transform: translateX(var(--light, -70%));
+    transform: translateX(var(--shine, -70%));
     transition: transform 260ms ease-out;
     pointer-events: none;
   }
@@ -218,20 +275,12 @@ body {
   .btn-warn:hover:not(:disabled) {
     background: color-mix(in srgb, var(--color-bad) 16%, transparent);
   }
-  .text-ink .btn {
-    border-color: var(--color-ink);
-    color: var(--color-ink);
-  }
-  .text-ink .btn:hover {
-    background: var(--color-ink);
-    color: var(--color-pale);
-  }
 
   .field {
     width: 100%;
     min-height: 52px;
     padding: 0.75rem 1rem;
-    border: 1px solid #4b8180;
+    border: 1px solid #5f7c82;
     border-radius: var(--radius-lg);
     background: var(--color-deep);
     color: #fff;

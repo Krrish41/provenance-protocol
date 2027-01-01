@@ -4,12 +4,12 @@ import { arcPath, edgePath, enamel, fingerprint, RING_INSIDE, RING_OUTSIDE, TEET
 const LETTERS = (RING_INSIDE + RING_OUTSIDE) / 2;
 
 /** The seal as a drawing. It is there at once, and it stays on devices that cannot draw the real one. */
-const SealFlat = ({ hash, picture, address, groupRef, className }) => {
+const SealFlat = ({ hash, picture, address, hasLetters = true, className, style }) => {
   const id = useId();
   const half = VIEW / 2;
 
   return (
-    <svg viewBox={`${-half} ${-half} ${VIEW} ${VIEW}`} aria-hidden="true" className={`overflow-visible ${className}`}>
+    <svg viewBox={`${-half} ${-half} ${VIEW} ${VIEW}`} aria-hidden="true" className={`overflow-visible ${className}`} style={style}>
       <defs>
         <linearGradient id={`${id}metal`} x1="0.1" y1="0" x2="0.8" y2="1">
           <stop offset="0" stopColor="#f2f8f6" />
@@ -24,10 +24,10 @@ const SealFlat = ({ hash, picture, address, groupRef, className }) => {
         </linearGradient>
         <clipPath id={`${id}disc`}><circle r="1.005" /></clipPath>
       </defs>
-      <g ref={groupRef}>
+      <g>
         <path d={edgePath(hash)} fill={`url(#${id}metal)`} />
         <circle r={RING_OUTSIDE} fill={`url(#${id}metal)`} stroke="#0a2324" strokeWidth="0.006" />
-        {hash && [...hash.slice(2)].map((digit, i) => (
+        {hash && hasLetters && [...hash.slice(2)].map((digit, i) => (
           <text
             key={i}
             transform={`rotate(${((i + 0.5) / TEETH) * 360}) translate(0 ${-LETTERS})`}

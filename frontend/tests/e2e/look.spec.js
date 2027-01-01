@@ -84,7 +84,7 @@ for (const [device, viewport] of [['computer', { width: 1280, height: 860 }], ['
         await check(page, name);
       }
       await page.goto('/');
-      for (const part of [1, 2, 3, 4]) {
+      for (const part of [1, 2, 3, 4, 5]) {
         await page.evaluate((screens) => window.scrollTo(0, screens * window.innerHeight), part);
         await check(page, `home-part-${part}`, { fullPage: false });
       }

@@ -61,24 +61,25 @@ const HistoryLine = ({ events, owner, isListed, price }) => {
 
   return (
     <div ref={box} className="relative min-w-0">
-      <svg width={WIDTH} height={height} className="absolute left-0 top-0" aria-hidden="true">
+      {/* In the colour of the picture, with some white in it, so that dark colours are seen as well. */}
+      <svg width={WIDTH} height={height} className="absolute left-0 top-0 text-[color-mix(in_srgb,var(--light)_75%,white)]" aria-hidden="true">
         <path d={linePath(entries.length)} fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" />
         {entries.map(({ isNow }, index) => (
           <circle key={index} cx={sideOf(index)} cy={index * STEP + 22} r={isNow ? 12 : 8} fill="currentColor" />
         ))}
       </svg>
-      <svg ref={line} width={WIDTH} height={height} className="absolute left-0 top-0" aria-hidden="true">
+      <svg ref={line} width={WIDTH} height={height} className="absolute left-0 top-0 text-[color-mix(in_srgb,var(--light)_75%,white)]" aria-hidden="true">
         <path d={linePath(entries.length)} fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
       </svg>
       <ol>
         {entries.map(({ title, who, time, hash, isNow }, index) => (
           <li key={index} style={{ minHeight: index < entries.length - 1 ? STEP : 0 }} className="pl-[148px] sm:pl-[172px]">
-            <p className="text-lg sm:text-xl font-bold leading-snug pt-1.5 break-words">{title}</p>
+            <p className="text-lg sm:text-xl font-bold text-white leading-snug pt-1.5 break-words">{title}</p>
             <p className="font-mono text-base sm:text-lg mt-1">{who}</p>
             {!isNow && (
               <p className="text-base">
                 {formatTime(time)}{' '}
-                <a href={`${EXPLORER_URL}/tx/${hash}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 underline underline-offset-4 whitespace-nowrap">
+                <a href={`${EXPLORER_URL}/tx/${hash}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 text-lime underline underline-offset-4 whitespace-nowrap">
                   See the transaction
                 </a>
               </p>

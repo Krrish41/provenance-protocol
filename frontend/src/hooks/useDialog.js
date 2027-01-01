@@ -14,11 +14,12 @@ export function useDialog(onClose) {
 
     document.addEventListener('keydown', handleKey);
     document.body.style.overflow = 'hidden';
-    ref.current?.focus();
+    // Without "preventScroll" the page behind the dialog moves, and the gallery would stand at another piece afterwards.
+    ref.current?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener('keydown', handleKey);
       document.body.style.overflow = overflow;
-      opener?.focus?.();
+      opener?.focus?.({ preventScroll: true });
     };
   }, []);
 

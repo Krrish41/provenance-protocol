@@ -8,6 +8,12 @@ const SHORTEST = 0.035;
 const LONGEST = 0.19;
 /** The width and height that the shorter side of a box shows. */
 export const VIEW = 3.51;
+// The hall: the height of its floor, the angle of its camera and the colour of its darkness, which is that of the page.
+export const FLOOR = -2.15;
+export const HALL_ANGLE = 32;
+export const GROUND = '#060b0d';
+/** A seal is struck, in milliseconds: the press hits, the first tooth comes out, all of them, everything is calm again. */
+export const STRIKE = { hit: 260, teeth: 330, teethTime: 1250, end: 1900 };
 
 /** The length of every tooth: "0" is the shortest, "f" the longest. Without a hash the edge is smooth. */
 export function toothLengths(hash) {
