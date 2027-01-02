@@ -6,7 +6,12 @@ import { FIRST_TOKEN } from './firstToken';
 import { formatPrice } from './format';
 import known from './knownPieces.json';
 
+/** The middle of each picture, for the seal. */
 const pictures = import.meta.glob('../assets/pieces/*.webp', { eager: true, query: '?url', import: 'default' });
+/** The site's own copies of the whole pictures, so that no page waits for IPFS to show one of these pieces. */
+const copies = import.meta.glob('../assets/pieces/whole/*.webp', { eager: true, query: '?url', import: 'default' });
+/** Photos of the finished seals, made by scripts/photograph-seals.mjs. */
+const photos = import.meta.glob('../assets/seals/*.webp', { eager: true, query: '?url', import: 'default' });
 
 // The light of each seal. Pieces 3 and 6 to 9 have the one that lightOfPicture() finds, written down here so that the
 // first drawing has it already. Many of the pictures are mostly blue, so 2, 4 and 5 shine in another colour that is in
@@ -27,14 +32,17 @@ const LIGHTS = {
 export const KNOWN_AT = known.asOf;
 
 export const KNOWN_PIECES = known.pieces.map((piece) => {
-  const [mint] = piece.history;
+  const { tokenId, name, history: [mint] } = piece;
   return {
     ...piece,
     hash: mint.hash,
-    light: LIGHTS[piece.tokenId],
+    light: LIGHTS[tokenId],
     // The picture of piece 1 is drawn from the address of the contract.
-    ...(piece.tokenId === FIRST_TOKEN.tokenId ? { address: known.market } : { picture: pictures[`../assets/pieces/${piece.tokenId}.webp`] }),
-    back: `Token ${piece.tokenId}\n${piece.name}\n${known.market}\nSCAI Mainnet`,
+    ...(tokenId === FIRST_TOKEN.tokenId ? { address: known.market } : { picture: pictures[`../assets/pieces/${tokenId}.webp`] }),
+    copies: { small: copies[`../assets/pieces/whole/${tokenId}-small.webp`], large: copies[`../assets/pieces/whole/${tokenId}.webp`] },
+    photo: photos[`../assets/seals/${tokenId}.webp`],
+    blankPhoto: photos[`../assets/seals/${tokenId}-blank.webp`], // before its edge is struck, only of piece 1
+    back: `Token ${tokenId}\n${name}\n${known.market}\nSCAI Mainnet`,
   };
 });
 

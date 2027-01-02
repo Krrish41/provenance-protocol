@@ -8,7 +8,7 @@ const NFTImage = ({ nft, isLarge, className }) => {
   const isNear = useInView(boxRef, '300px');
   const { src, isError, isMissing, refetch } = usePicture(nft, { isLarge, isWanted: isNear });
 
-  if (src) return <img src={src} alt={nft.name} decoding="async" className={`animate-fade ${className}`} />;
+  if (src) return <img src={src} alt={nft.name} loading="lazy" decoding="async" className={`animate-fade ${className}`} />;
 
   return (
     <div ref={boxRef} className="w-full h-full min-h-[250px] flex flex-col items-center justify-center p-6 text-center bg-raised">

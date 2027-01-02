@@ -69,7 +69,7 @@ const Opening = () => {
 
   const pieces = useMemo(() => [
     ...KNOWN_PIECES.map((piece, index) => {
-      const { tokenId, hash, picture, address, back } = piece;
+      const { tokenId, hash, picture, address, back, photo, blankPhoto } = piece;
       const nft = present[index];
       return {
         id: tokenId,
@@ -81,6 +81,8 @@ const Opening = () => {
         address,
         light: piece.light,
         back,
+        photo,
+        blankPhoto,
         size: [1, 3, 6, 7, 9].includes(tokenId) ? 4096 : 2048, // these come close to the camera
         how: tokenId === 1 ? 'strike' : 'done',
       };

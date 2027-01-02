@@ -17,6 +17,7 @@ const NEAR = 8; // pieces before and after the present one. About six can be see
 /**
  * The gallery as a room. The place in it is the place of the page, so the wheel, a finger, the scroll bar and the space key
  * work by themselves. The mouse can also drag, and the arrow keys and two buttons go from piece to piece. See useWalk.js.
+ * `children` is the title.
  */
 const Room = ({ list, count, buyingId, onBuy, children }) => {
   const { nfts, hasNextPage, isFetchingNextPage, fetchNextPage } = list;
@@ -87,10 +88,7 @@ const Room = ({ list, count, buyingId, onBuy, children }) => {
         {/* The seals that the visitor has passed go by behind the title. */}
         <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(38%_32%_at_12%_8%,rgb(6_11_13/0.86)_35%,transparent)]" />
         <div className="page absolute inset-x-0 top-0 h-svh pt-22 md:pt-26 pb-[5svh] flex flex-col justify-between pointer-events-none [&_:is(a,button)]:pointer-events-auto">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-2xl md:text-3xl font-extrabold text-white">Gallery</h1>
-            {children}
-          </div>
+          {children}
           <div className="max-w-[34rem]">
             <div ref={text}>
               <p className="text-lg tabular-nums">{index + 1} of {Math.max(count ?? 0, nfts.length)}</p>

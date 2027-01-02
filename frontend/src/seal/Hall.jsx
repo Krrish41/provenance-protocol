@@ -12,12 +12,13 @@ const share = (value, size) => Math.max(-1, Math.min(1, value / (size / 2)));
 
 /**
  * A dark room with many seals. Over every seal lies a link, so that it can be reached with the mouse, a finger and the
- * keyboard. Drawings of the seals stand in their places until the real ones are complete, and stay if the device cannot
+ * keyboard. Pictures of the seals stand in their places until the real ones are complete, and stay if the device cannot
  * draw them.
  *
- * A piece is { id, to, name, price, hash, picture, address, light, back, size, how }. `to` is the address of its page,
- * `light` its colour if that is not the strongest one of the picture, `size` the width of its lettering. With
- * `how: "strike"` its edge is struck when the hash comes or, if it has one already, when the room is ready.
+ * A piece is { id, to, name, price, hash, picture, address, light, back, size, how, photo, blankPhoto }. `to` is the address
+ * of its page, `light` its colour if that is not the strongest one of the picture, `size` the width of its lettering. With
+ * `how: "strike"` its edge is struck when the hash comes or, if it has one already, when the room is ready. `photo` shows
+ * the finished seal (see SealFlat.jsx), `blankPhoto` the one before the strike.
  * `numbers` are the numbers of all pieces of the gallery in their order, without them the room is that of the start page (see
  * layout.js). Through `ref`, the page goes to another place in it. It takes a moment to get there, and `onPlace` hears the
  * place that can be seen. `isOpen` says whether the seals can be clicked. With `hasTour` they light up one after the other
@@ -261,7 +262,7 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
   return (
     <div ref={box} className={`isolate select-none ${isSolid ? '' : '[&>canvas]:opacity-0'} ${className}`}>
       <div className={`absolute inset-0 overflow-clip transition-opacity duration-500 ${isOpen ? '' : isSolid ? 'opacity-0' : ''}`} inert={!isOpen}>
-        {pieces.map(({ id, to, name, price, hash, picture, address, light, how }) => {
+        {pieces.map(({ id, to, name, price, hash, picture, address, light, how, photo, blankPhoto }) => {
           const isLit = lit === id;
           const Tag = to ? Link : 'div';
           return (
@@ -273,6 +274,7 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
             >
               {!isGone && (
                 <SealFlat
+                  photo={how === 'strike' && !isFlat ? blankPhoto : photo}
                   hash={how === 'strike' && !isFlat ? null : hash}
                   picture={picture}
                   address={address}

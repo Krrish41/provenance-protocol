@@ -36,7 +36,7 @@ A seal made from your own image on the start page has the SHA-256 of the file as
 
 ![The page of the first NFT, "Contract Fingerprint": its seal of metal and glass, its price, its owner and the transaction of its mint](docs/market.png)
 
-The seals are drawn with three.js in a web worker, so the page stays quick while the graphics processor is still getting ready, and only while they are on the screen. A device without a graphics processor, or with a very slow one, shows them as flat drawings and the gallery as a list. With reduced motion switched on in the system, nothing moves by itself.
+The seals are drawn with three.js in a web worker, so the page stays quick while the graphics processor is still getting ready, and only while they are on the screen. A device without a graphics processor, or with a very slow one, shows them as photos or flat drawings and the gallery as a list. The photos of the first nine pieces also stand there while the scene is loading. `npm run photos` in `frontend/` takes them again after a change to the seals. With reduced motion switched on in the system, nothing moves by itself.
 
 ### What It Costs
 
@@ -76,7 +76,7 @@ Every case below has an automated test.
 * If the network cannot be reached at all, the page says so and offers a retry. It never shows an empty marketplace instead.
 * The history and the teeth of the seal come from the explorer. If it does not answer, the page says that they are missing and offers to ask again. Buying works without it. The start page then shows the last state that is part of the website, with its date.
 * A mint that gets no answer stops after 30 seconds and says so, before anything is uploaded or signed.
-* If an image does not load, the site tries other IPFS gateways. If all of them fail, only this image is missing, and a button tries again.
+* The first nine pieces need no IPFS gateway, because the site has its own copies of their images. If another image does not load, the site tries other gateways. If all of them fail, only this image is missing, and a button tries again.
 * Broken data in one NFT affects only its own card.
 * If the wallet is on another network, a button asks it to switch to SCAI Mainnet, and to add the network if it does not know it yet.
 * The site follows a transaction that is sped up or cancelled in the wallet, and shows the real result.

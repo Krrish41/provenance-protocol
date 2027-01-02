@@ -8,16 +8,35 @@ const LETTERS = (RING_INSIDE + RING_OUTSIDE) / 2;
 const mix = (percent, other) => `color-mix(in srgb, var(--light) ${percent}%, ${other})`;
 
 /**
- * The seal as a drawing. It is there at once, and it stays on devices that cannot draw the real one. Its metal has the
- * colour `light`, or else the strongest one of the picture. With `hasHaze` the air around it shines as well.
+ * The seal as a picture. It is there at once, and it stays on devices that cannot draw the real one. If there is a `photo`
+ * of the finished seal, it shows that one, otherwise a drawing. The metal of the drawing has the colour `light`, or else the
+ * strongest one of the picture. With `hasHaze` the air around it shines as well.
  */
-const SealFlat = ({ hash, picture, address, light, hasLetters = true, hasHaze = false, className, style }) => {
+const SealFlat = ({ photo, hash, picture, address, light, hasLetters = true, hasHaze = false, className, style }) => {
   const id = useId();
   const half = VIEW / 2;
   const color = useLight(picture, light ?? (address ? RELIEF_LIGHT : undefined));
+  const box = { viewBox: `${-half} ${-half} ${VIEW} ${VIEW}`, 'aria-hidden': true, className: `overflow-visible ${className}`, style: { ...color, ...style } };
 
+  if (photo) {
+    return (
+      <svg {...box}>
+        {hasHaze && (
+          <>
+            <radialGradient id={`${id}haze`}>
+              <stop offset="0.45" stopColor="var(--light)" stopOpacity="0.13" />
+              <stop offset="0.7" stopColor="var(--light)" stopOpacity="0.04" />
+              <stop offset="1" stopColor="var(--light)" stopOpacity="0" />
+            </radialGradient>
+            <circle r="2.6" fill={`url(#${id}haze)`} />
+          </>
+        )}
+        <image href={photo} x={-half} y={-half} width={VIEW} height={VIEW} />
+      </svg>
+    );
+  }
   return (
-    <svg viewBox={`${-half} ${-half} ${VIEW} ${VIEW}`} aria-hidden="true" className={`overflow-visible ${className}`} style={{ ...color, ...style }}>
+    <svg {...box}>
       <defs>
         <linearGradient id={`${id}metal`} x1="0.1" y1="0" x2="0.8" y2="1">
           <stop offset="0" stopColor={mix(70, 'white')} />

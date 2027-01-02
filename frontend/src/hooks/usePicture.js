@@ -1,6 +1,7 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { firstAnswer } from '../utils/firstAnswer';
 import { imageUrls } from '../utils/ipfs';
+import { knownPiece } from '../utils/pieces';
 
 const CARD_WIDTH = 640;
 const LARGE_WIDTH = 1200;
@@ -22,15 +23,16 @@ const pictureQuery = (image, width, isWanted = true) => ({
   retry: false,
 });
 
-/** Finds an address from which the picture of a piece can be loaded. `src` is undefined until then. */
+/** Finds an address from which the picture of a piece can be loaded. `src` is undefined until then. The pieces that the site knows have a copy in it. */
 export function usePicture(nft, { isLarge = false, isWanted = true } = {}) {
   const queryClient = useQueryClient();
-  const { data: src, isError, refetch } = useQuery({
-    ...pictureQuery(nft?.image, isLarge ? LARGE_WIDTH : CARD_WIDTH, isWanted),
+  const copy = knownPiece(nft?.tokenId)?.copies[isLarge ? 'large' : 'small'];
+  const { data, isError, refetch } = useQuery({
+    ...pictureQuery(nft?.image, isLarge ? LARGE_WIDTH : CARD_WIDTH, isWanted && !copy),
     // The large view starts with the picture that the card already has.
     placeholderData: () => queryClient.getQueryData(['picture', nft?.image, CARD_WIDTH]),
   });
-  return { src, isError, refetch, isMissing: isError || (!!nft && !nft.isPending && !nft.image) };
+  return { src: copy ?? data, isError, refetch, isMissing: !copy && (isError || (!!nft && !nft.isPending && !nft.image)) };
 }
 
 const addresses = (results) => results.map(({ data }) => data);

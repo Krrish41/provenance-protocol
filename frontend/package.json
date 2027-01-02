@@ -11,6 +11,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "photos": "node scripts/photograph-seals.mjs",
     "test": "vitest run",
     "test:e2e": "npm --prefix ../contracts run compile && playwright test"
   },

@@ -47,7 +47,7 @@ const Certificate = ({ tokenId, nft }) => {
   const piece = nft ?? knownBefore(tokenId); // what cannot change: name, description and picture
   const { src, isMissing } = usePicture(piece, { isLarge: true });
   const mint = history.data?.[0] ?? knownBefore(tokenId)?.history[0];
-  const knownLight = knownPiece(tokenId)?.light;
+  const { light: knownLight, photo } = knownPiece(tokenId) ?? {};
   const light = useLight(src, knownLight);
   const owner = nft && getAddress(nft.owner);
   const name = piece?.name ?? '';
@@ -62,6 +62,7 @@ const Certificate = ({ tokenId, nft }) => {
           <div className="relative">
             <Seal
               ref={seal}
+              photo={photo}
               hash={mint?.hash}
               picture={src}
               light={knownLight}

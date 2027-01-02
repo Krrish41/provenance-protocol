@@ -135,6 +135,15 @@ describe('the nine known pieces', () => {
     }
   });
 
+  it('have their photo and their own copies in the site, so that nothing waits for IPFS', () => {
+    for (const { tokenId, photo, blankPhoto, copies } of KNOWN_PIECES) {
+      expect(photo).toMatch(new RegExp(`seals/${tokenId}\\.webp`));
+      expect(copies.small).toMatch(new RegExp(`whole/${tokenId}-small\\.webp`));
+      expect(copies.large).toMatch(new RegExp(`whole/${tokenId}\\.webp`));
+      expect(!!blankPhoto).toBe(tokenId === 1);
+    }
+  });
+
   it('show the present price, and the price of the mint only under its name', () => {
     const [piece] = KNOWN_PIECES;
     expect(priceOf(piece)).toMatch(/ SCAI at the mint$/);

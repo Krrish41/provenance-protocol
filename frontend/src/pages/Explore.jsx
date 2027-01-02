@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Coins, LayoutGrid } from 'lucide-react';
 import Room from '../components/gallery/Room';
 import BuyButton from '../components/ui/BuyButton';
 import NFTCard from '../components/ui/NFTCard';
@@ -51,6 +52,35 @@ function useView() {
   return [chosen ?? (!isStill && canDrawSeals() ? 'room' : 'list'), choose];
 }
 
+const VIEWS = [
+  { id: 'room', name: 'Room', Icon: Coins },
+  { id: 'list', name: 'List', Icon: LayoutGrid },
+];
+
+/** The title, and right beside it how the gallery is shown. It has the same place in both views. */
+const Title = ({ view, onView, children }) => (
+  <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+    <h1 className="text-2xl md:text-3xl font-extrabold text-white">Gallery</h1>
+    {view && (
+      <div role="group" aria-label="View" className="inline-flex p-0.5 rounded-lg border border-line bg-deep/70">
+        {VIEWS.map(({ id, name, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-label={`Show as a ${id}`}
+            aria-pressed={view === id}
+            onClick={() => onView(id)}
+            className={`inline-flex items-center gap-2 min-h-11 px-4 rounded-md text-base font-semibold transition-colors ${view === id ? 'bg-raised text-white' : 'text-mist hover:text-lime cursor-pointer'}`}
+          >
+            <Icon size={18} aria-hidden="true" /> {name}
+          </button>
+        ))}
+      </div>
+    )}
+    {children}
+  </div>
+);
+
 const Explore = () => {
   const market = useMarketNfts();
   const count = useMarketCount();
@@ -60,20 +90,18 @@ const Explore = () => {
   if (view === 'room' && market.nfts.length > 0) {
     return (
       <Room list={market} count={count} buyingId={buyingId} onBuy={buy}>
-        <button type="button" onClick={() => setView('list')} className="btn bg-deep/70">Show as a list</button>
+        <Title view={view} onView={setView} />
       </Room>
     );
   }
 
   return (
     <div className="flex-grow overflow-clip">
-      <div className="page pt-10 md:pt-16 pb-24">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-10 md:mb-14">
-          <h1 className="display text-white">Gallery</h1>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            {count > 0 && <p className="text-lg text-silver">{count} {count === 1 ? 'piece' : 'pieces'} for sale</p>}
-            {market.nfts.length > 0 && canDrawSeals() && <button type="button" onClick={() => setView('room')} className="btn">Show as a room</button>}
-          </div>
+      <div className="page pt-4 md:pt-8 pb-24">
+        <div className="mb-10 md:mb-14">
+          <Title view={market.nfts.length > 0 && canDrawSeals() ? view : null} onView={setView}>
+            {count > 0 && <p className="text-lg text-silver md:ml-auto">{count} {count === 1 ? 'piece' : 'pieces'} for sale</p>}
+          </Title>
         </div>
 
         <NFTList

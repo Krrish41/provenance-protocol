@@ -3,7 +3,7 @@ import { knownPiece } from '../utils/pieces';
 import { useStories } from './useMarket';
 import { usePictures } from './usePicture';
 
-/** What the seals of some pieces look like, in the same order: { hash, picture, address, light }. Parts that are not known yet are undefined. */
+/** What the seals of some pieces look like, in the same order: { hash, picture, address, light, photo }. Parts that are not known yet are undefined. */
 export function useSeals(nfts) {
   const { data: stories } = useStories();
   const pictures = usePictures(nfts.map(({ tokenId, image }) => (knownPiece(tokenId) ? undefined : image)));
@@ -15,6 +15,7 @@ export function useSeals(nfts) {
       picture: known?.picture ?? (known?.address ? undefined : pictures[index]),
       address: known?.address,
       light: known?.light,
+      photo: known?.photo,
     };
   }), [nfts, stories, pictures]);
 }

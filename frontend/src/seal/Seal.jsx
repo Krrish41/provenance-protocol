@@ -8,15 +8,15 @@ import SealFlat from './SealFlat';
 const ID = 0; // the scene for one seal has it from the start
 
 /**
- * The seal of a token in glass and metal. It turns with the pointer and can be spun by hand. A drawing of it stands
- * there until the real one is complete, and stays if the device or the picture does not allow it.
+ * The seal of a token in glass and metal. It turns with the pointer and can be spun by hand. A drawing of it, or its
+ * `photo`, stands there until the real one is complete, and stays if the device or the picture does not allow it.
  *
  * `hash` is the transaction that made the token, or null for a smooth edge. With `isNew` its teeth are struck in front of
  * the visitor. The middle shows a `picture`, which shines in the colour `light` or its own strongest one, or the fingerprint of an `address`, whose rings turn while it `isSearching`.
  * `back` is the text on its back: a title and more lines. While `isWaiting`, the drawing stays, because the hash or
  * picture is about to come. Through `ref`, a page can turn it over.
  */
-const Seal = ({ ref, hash = null, isNew = false, picture, light, address, isSearching = false, back = '', label, isWaiting = false, onSolid, className = '' }) => {
+const Seal = ({ ref, photo, hash = null, isNew = false, picture, light, address, isSearching = false, back = '', label, isWaiting = false, onSolid, className = '' }) => {
   const box = useRef(null);
 
   const [scene, setScene] = useState(null);
@@ -133,7 +133,7 @@ const Seal = ({ ref, hash = null, isNew = false, picture, light, address, isSear
       aria-hidden={label ? undefined : true}
       className={`select-none ${isSolid ? 'cursor-grab active:cursor-grabbing touch-pan-y' : '[&>canvas]:opacity-0'} ${className}`}
     >
-      <SealFlat hash={hash} picture={picture} address={address} light={light} className={`absolute inset-0 w-full h-full ${isSolid ? 'opacity-0 transition-opacity delay-300' : ''}`} />
+      <SealFlat photo={photo} hash={hash} picture={picture} address={address} light={light} className={`absolute inset-0 w-full h-full ${isSolid ? 'opacity-0 transition-opacity delay-300' : ''}`} />
     </div>
   );
 };
