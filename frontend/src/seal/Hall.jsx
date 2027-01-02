@@ -2,12 +2,11 @@ import { memo, useCallback, useEffect, useEffectEvent, useImperativeHandle, useL
 import { Link } from 'react-router-dom';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { startScene } from './client';
-import { follow, isInPicture, layoutOf, PARALLAX, project, pullOf, RADIUS } from './layout';
+import { follow, layoutOf, PARALLAX, project, pullOf, RADIUS } from './layout';
 import { loadPicture } from './loadPicture';
 import SealFlat from './SealFlat';
 import { clearAt, VIEW } from './shape';
 
-const TOUR = 3200; // ms for each piece
 const share = (value, size) => Math.max(-1, Math.min(1, value / (size / 2)));
 
 /**
@@ -21,10 +20,9 @@ const share = (value, size) => Math.max(-1, Math.min(1, value / (size / 2)));
  * the finished seal (see SealFlat.jsx), `blankPhoto` the one before the strike.
  * `numbers` are the numbers of all pieces of the gallery in their order, without them the room is that of the start page (see
  * layout.js). Through `ref`, the page goes to another place in it. It takes a moment to get there, and `onPlace` hears the
- * place that can be seen. `isOpen` says whether the seals can be clicked. With `hasTour` they light up one after the other
- * while nobody points at one, with `canSpin` they can be turned by hand.
+ * place that can be seen. `isOpen` says whether the seals can be clicked. With `canSpin` they can be turned by hand.
  */
-const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, canSpin = true, onSolid, className = '' }) => {
+const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, canSpin = true, onSolid, className = '' }) => {
   const box = useRef(null);
   const links = useRef(new Map());
   const layout = useMemo(() => layoutOf(numbers), [numbers]);
@@ -37,9 +35,7 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
   const [isGone, setIsGone] = useState(false); // the drawings, after the change to the real seals
   const [isFlat, setIsFlat] = useState(false);
   const [hovered, setHovered] = useState(null);
-  const [onTour, setOnTour] = useState(pieces[0]?.id);
   const isStill = useReducedMotion();
-  const lit = hovered ?? (isOpen && hasTour && !isStill ? onTour : null);
 
   /** Puts the links in their places. The scene does the same with the seals and the camera. */
   const arrange = useCallback(() => {
@@ -212,24 +208,11 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
     };
   }, [scene, arrange, isStill]);
 
-  // While nobody points at a seal, those that can be seen well light up one after the other.
   useEffect(() => {
-    if (isStill || hovered !== null || !isOpen || !hasTour) return;
-    const timer = setInterval(() => {
-      if (document.hidden || !box.current) return;
-      const aspect = box.current.clientWidth / box.current.clientHeight;
-      const { view, places } = layout(walk.current.now, aspect);
-      const open = pieces.filter(({ id, to }) => to && places[id] && isInPicture(view, places[id], aspect));
-      setOnTour((id) => open[(open.findIndex((piece) => piece.id === id) + 1) % open.length]?.id);
-    }, TOUR);
-    return () => clearInterval(timer);
-  }, [isStill, hovered, isOpen, hasTour, layout, pieces]);
-
-  useEffect(() => {
-    if (!scene || lit === null || lit === undefined) return;
-    scene.move(lit, { rise: 1 });
-    return () => scene.move(lit, { rise: 0 });
-  }, [scene, lit]);
+    if (!scene || hovered === null) return;
+    scene.move(hovered, { rise: 1 });
+    return () => scene.move(hovered, { rise: 0 });
+  }, [scene, hovered]);
 
   /** A seal can be spun by hand. That is not a click. */
   const drag = useRef(null);
@@ -263,7 +246,7 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
     <div ref={box} className={`isolate select-none ${isSolid ? '' : '[&>canvas]:opacity-0'} ${className}`}>
       <div className={`absolute inset-0 overflow-clip transition-opacity duration-500 ${isOpen ? '' : isSolid ? 'opacity-0' : ''}`} inert={!isOpen}>
         {pieces.map(({ id, to, name, price, hash, picture, address, light, how, photo, blankPhoto }) => {
-          const isLit = lit === id;
+          const isLit = hovered === id;
           const Tag = to ? Link : 'div';
           return (
             <Tag
@@ -281,12 +264,12 @@ const Hall = ({ ref, pieces, numbers, onPlace, isOpen = true, hasTour = true, ca
                   light={light}
                   hasLetters={false}
                   hasHaze
-                  className={`absolute left-1/2 top-1/2 -translate-1/2 ${isSolid ? 'opacity-0 transition-opacity duration-300 delay-150' : 'opacity-(--clear) transition-[scale]'} ${isLit ? 'scale-107' : ''}`}
+                  className={`pointer-events-none absolute left-1/2 top-1/2 -translate-1/2 ${isSolid ? 'opacity-0 transition-opacity duration-300 delay-150' : 'opacity-(--clear) transition-[scale]'} ${isLit ? 'scale-107' : ''}`}
                   style={{ width: `${(50 * VIEW) / RADIUS}%`, height: `${(50 * VIEW) / RADIUS}%` }}
                 />
               )}
               {to && (
-                <span aria-hidden="true" className={`absolute left-[calc(50%+var(--label-x))] top-[82%] portrait:top-[62%] -translate-x-1/2 w-max max-w-64 px-3 py-1.5 rounded-lg bg-deep/85 text-center transition-opacity duration-300 ${isLit ? '' : 'opacity-0'}`}>
+                <span aria-hidden="true" className={`pointer-events-none absolute left-[calc(50%+var(--label-x))] top-[82%] portrait:top-[62%] -translate-x-1/2 w-max max-w-64 px-3 py-1.5 rounded-lg bg-deep/85 text-center transition-opacity duration-300 ${isLit ? '' : 'opacity-0'}`}>
                   <span className="block truncate text-base font-bold text-white">{name}</span>
                   <span className="block text-sm">{price}</span>
                 </span>

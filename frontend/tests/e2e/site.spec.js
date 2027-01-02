@@ -115,6 +115,38 @@ test('the start page says what a seller gets', async ({ page, market }) => {
   await expect(page.getByText('A price is a number above 0.')).toBeVisible();
 });
 
+test('the photo of a seal shows up at once, not line by line while it loads', async ({ page }) => {
+  let arrive;
+  const arrival = new Promise((resolve) => { arrive = resolve; });
+  await page.route(/assets\/worker-/, () => {}); // the scene never gets ready, so the photos stay
+  await page.route(/assets\/1-[\w-]+\.webp/, async (route) => { await arrival; await route.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  const photo = page.locator('main svg image[href*="/1-"]').first();
+  await expect(photo).toHaveCSS('opacity', '0');
+  arrive();
+  await expect(photo).toHaveCSS('opacity', '1');
+});
+
+test('a seal of the start page shows its name only while somebody points at it', async ({ page }) => {
+  await page.goto('/');
+  const names = page.locator('main section').first().locator('a[href^="/token/"] > span');
+  const first = page.locator('main section').first().locator('a[href="/token/1"]');
+  const { x, y, width, height } = await page.getByRole('heading', { level: 1 }).boundingBox();
+  const pointAtTitle = () => page.mouse.move(x + width / 2, y + height / 2);
+  const expectNone = async () => {
+    for (const name of await names.all()) await expect(name).toHaveCSS('opacity', '0');
+  };
+
+  await expectNone();
+  await pointAtTitle();
+  await page.waitForTimeout(400); // a name needs 300 ms to appear
+  await expectNone();
+  await first.hover();
+  await expect(first.locator('> span')).toHaveCSS('opacity', '1');
+  await pointAtTitle();
+  await expectNone();
+});
+
 test('on a narrow screen, the texts of the start page stand below the large seal of their part', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

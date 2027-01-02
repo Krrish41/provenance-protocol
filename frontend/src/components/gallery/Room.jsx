@@ -83,7 +83,7 @@ const Room = ({ list, count, buyingId, onBuy, children }) => {
     <section ref={track} aria-label="Gallery" className="relative -mt-18" style={{ height: `${100 + last * STEP * 100}lvh` }}>
       <UnderBar isWhole />
       <div {...drag} className="sticky top-0 h-lvh overflow-clip cursor-grab active:cursor-grabbing">
-        <Hall ref={hall} pieces={pieces} numbers={numbers} onPlace={showText} hasTour={false} canSpin={false} className="absolute inset-0" />
+        <Hall ref={hall} pieces={pieces} numbers={numbers} onPlace={showText} canSpin={false} className="absolute inset-0" />
         <div className="scrim absolute inset-0 pointer-events-none" />
         {/* The seals that the visitor has passed go by behind the title. */}
         <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(38%_32%_at_12%_8%,rgb(6_11_13/0.86)_35%,transparent)]" />

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useLight } from '../hooks/useLight';
+import { useLoaded } from '../hooks/useLoaded';
 import { RELIEF_LIGHT } from './light';
 import { arcPath, edgePath, enamel, fingerprint, RING_INSIDE, RING_OUTSIDE, TEETH, VIEW } from './shape';
 
@@ -15,6 +16,7 @@ const mix = (percent, other) => `color-mix(in srgb, var(--light) ${percent}%, ${
 const SealFlat = ({ photo, hash, picture, address, light, hasLetters = true, hasHaze = false, className, style }) => {
   const id = useId();
   const half = VIEW / 2;
+  const hasPhoto = useLoaded(photo);
   const color = useLight(picture, light ?? (address ? RELIEF_LIGHT : undefined));
   const box = { viewBox: `${-half} ${-half} ${VIEW} ${VIEW}`, 'aria-hidden': true, className: `overflow-visible ${className}`, style: { ...color, ...style } };
 
@@ -31,7 +33,15 @@ const SealFlat = ({ photo, hash, picture, address, light, hasLetters = true, has
             <circle r="2.6" fill={`url(#${id}haze)`} />
           </>
         )}
-        <image href={photo} x={-half} y={-half} width={VIEW} height={VIEW} />
+        <image
+          key={photo}
+          href={photo}
+          x={-half}
+          y={-half}
+          width={VIEW}
+          height={VIEW}
+          className={`transition-opacity duration-300 ${hasPhoto ? '' : 'opacity-0'}`}
+        />
       </svg>
     );
   }
