@@ -36,7 +36,7 @@ const Latest = () => {
   const seals = useSeals(pieces);
 
   return (
-    <section className="page py-24 md:py-36 grid lg:grid-cols-[1fr_1.25fr] gap-x-20 gap-y-12">
+    <section className="page pt-10 pb-24 md:py-36 grid lg:grid-cols-[1fr_1.25fr] gap-x-20 gap-y-12">
       <div className="lg:sticky lg:top-32 self-start">
         <h2 className="display text-white">Latest on the contract</h2>
         <p role="status" className="mt-6 text-lg max-w-md">

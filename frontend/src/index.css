@@ -186,7 +186,7 @@ body {
     .scrim {
       background:
         linear-gradient(to bottom, rgb(6 11 13 / 0.92) 6%, transparent 17%),
-        linear-gradient(to top, rgb(6 11 13 / 0.94) 24%, rgb(6 11 13 / 0.66) 44%, transparent 62%);
+        linear-gradient(to top, var(--color-deep), rgb(6 11 13 / 0.94) 24%, rgb(6 11 13 / 0.66) 44%, transparent 62%);
     }
   }
 
